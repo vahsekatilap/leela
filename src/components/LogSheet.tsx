@@ -961,7 +961,6 @@ const ACT_LABELS: Record<string, string> = Object.fromEntries(ACTIVITY_KINDS.map
 function StashFrom({ value, onChange, events }: { value: EventData['stash']; onChange: (v: EventData['stash']) => void; events: LeelaEvent[] }) {
   const child = activeChild()
   const stash = useMemo(() => milkStash(events as never, Date.now(), readStashCount(child?.settings)), [events, child?.settings])
-  if (!stash.fridgeMl && !stash.freezerMl && (value === undefined || value === 'fresh')) return null
   return (
     <Field label="From">
       <Choices

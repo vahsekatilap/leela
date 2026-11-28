@@ -198,10 +198,9 @@ async function status(client: Row, link: Row, days: number) {
       .gte('started_at', new Date(now - 190 * DAY).toISOString())
       .limit(5000)
     const st = milkStash((milk ?? []) as never, now, readStashCount(child?.settings))
-    if (st.lots.length) {
-      const o = st.lots[0]
-      stash = { fridge_ml: st.fridgeMl, freezer_ml: st.freezerMl, oldest: { place: o.place, ml: o.left, use_by: new Date(o.useBy).toISOString() } }
-    }
+    // Always given (0 ml too), so Ghar keeps showing the stash and the Fresh / Fridge / Freezer choice.
+    const o = st.lots[0]
+    stash = { fridge_ml: st.fridgeMl, freezer_ml: st.freezerMl, oldest: o ? { place: o.place, ml: o.left, use_by: new Date(o.useBy).toISOString() } : null }
   } catch (err) {
     console.error('stash', err)
   }

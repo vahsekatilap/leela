@@ -414,9 +414,10 @@ function PlanCard({ plan, spot, events, tz, now, babyName }: { plan: { side: 'le
 // ------------------------------------------------------------------------- milk stash
 function StashCard({ stash, events, tz, now }: { stash: ReturnType<typeof milkStash>; events: LeelaEvent[]; tz: string; now: number }) {
   const unsorted = events
-    .filter((e) => e.type === 'pump' && !e.timer_state && e.data.stash === undefined && pumpMl(e as never) > 0 && Date.parse(e.started_at) > now - 24 * 3_600_000)
+    // Pumpings from the last 4 days (the fridge's limit) not yet said where they went.
+    .filter((e) => e.type === 'pump' && !e.timer_state && e.data.stash === undefined && pumpMl(e as never) > 0 && Date.parse(e.started_at) > now - 4 * 24 * 3_600_000)
     .sort((a, b) => b.started_at.localeCompare(a.started_at))
-    .slice(0, 3)
+    .slice(0, 12)
   const put = (e: LeelaEvent, place: Place | 'fed') => void editEvent(e.id, { data: { ...e.data, stash: place } }, { base: e.updated_at })
   const gone = (id: string) => {
     const e = useLeela.getState().events[id]
@@ -482,6 +483,7 @@ function StashCard({ stash, events, tz, now }: { stash: ReturnType<typeof milkSt
           {unsorted.map((e) => (
             <div key={e.id} className="flex flex-wrap items-center gap-2 text-[14px]">
               <span className="num mr-auto">
+                {Date.parse(e.started_at) < dayStart(now, tz).getTime() ? `${weekday(Date.parse(e.started_at), tz)} ` : ''}
                 {fmtTime(e.started_at, tz)} · {pumpMl(e as never)} ml
               </span>
               {(['fridge', 'freezer', 'fed'] as const).map((p) => (
