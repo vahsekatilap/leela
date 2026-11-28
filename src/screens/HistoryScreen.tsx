@@ -11,6 +11,7 @@ import { showsFor } from '../lib/config'
 import { eventTitle } from '../lib/describe'
 import { GROUPS, categoriesFor, change, dayAggs, headline, type Category, type DayAgg, type Headline } from '../lib/insights'
 import { daysOf, firstDay, makePeriod, previousPeriod, type Period } from '../lib/period'
+import { milkStash, pumpMl, readStashCount } from '../lib/stash'
 import { activeChild, useLeela } from '../lib/store'
 import { loadAllHistory } from '../lib/sync'
 import { atLocalTime, dayKey, fmtShortDate } from '../lib/time'
@@ -198,6 +199,7 @@ function DayView({
   const { from, to } = period
   const ds = useMemo(() => dayAggs(events, segments, childId, userId, family, [from], now), [events, segments, childId, userId, family, from, now])
   const cats = useMemo(() => categoriesFor(events, childId, userId).filter((c) => c.has(ds[0])), [events, childId, userId, ds])
+  const stash = useStashDay(events, from, to, now)
   const list = events
     .filter(
       (e) =>
@@ -217,7 +219,7 @@ function DayView({
         </button>
       </div>
       <Timeline events={list} now={now} onSelect={onOpenEntry} empty={`Nothing logged for ${childName} on this day. Forgot something? Add it here.`} />
-      {cats.length > 0 && (
+      {(cats.length > 0 || stash) && (
         <>
         <h2 className="mt-6 mb-2 font-display text-[20px] font-bold">The day in numbers</h2>
         <ul className="mb-5 grid grid-cols-2 gap-2" aria-label="Totals for the day. Tap one for more.">
@@ -238,11 +240,60 @@ function DayView({
               </li>
             )
           })}
+          {stash && (
+            <li>
+              <button
+                type="button"
+                onClick={() => useLeela.getState().set({ overlay: { kind: 'pumping', focus: 'stash' } })}
+                className="block h-full w-full rounded-3xl bg-card px-4 py-3 text-left active:scale-[0.98]"
+              >
+                <span className="block truncate text-[14px] font-semibold" style={{ color: 'var(--pump)' }}>
+                  Milk stash{stash.today ? '' : ', end of day'}
+                </span>
+                <span className="flex items-baseline gap-1">
+                  <span className="num truncate text-[24px] font-bold leading-tight">{stash.fridge}</span>
+                  <span className="truncate text-[13px] text-ink-2">ml fridge</span>
+                </span>
+                <span className="block truncate text-[13px] text-ink-2">
+                  {[stash.freezer ? `${stash.freezer} freezer` : null, stash.in ? `+${stash.in} in` : null, stash.out ? `−${stash.out} out` : null].filter(Boolean).join(' · ') || 'Tap to see or correct'}
+                </span>
+              </button>
+            </li>
+          )}
         </ul>
         </>
       )}
     </section>
   )
+}
+
+/**
+ * The milk stash for History's day: what was in the fridge and freezer at the end of that day (or
+ * now, for today), and what went in and came out that day. Only once pumping is logged at all.
+ */
+function useStashDay(events: LeelaEvent[], from: number, to: number, now: number) {
+  const child = activeChild()
+  return useMemo(() => {
+    if (!events.some((e) => e.type === 'pump' && !e.deleted_at)) return null
+    const count = readStashCount(child?.settings)
+    const end = Math.min(to, now)
+    if (end <= from) return null
+    const at = (t: number) => {
+      const s = milkStash(events.filter((e) => Date.parse(e.started_at) <= t) as never, t, count)
+      return { fridge: s.fridgeMl, freezer: s.freezerMl }
+    }
+    const a = at(from)
+    const b = at(end)
+    const went = events
+      .filter((e) => e.type === 'pump' && !e.deleted_at && !e.timer_state && (e.data.stash === 'fridge' || e.data.stash === 'freezer'))
+      .filter((e) => {
+        const t = e.ended_at ? Date.parse(e.ended_at) : Date.parse(e.started_at)
+        return t >= from && t < end
+      })
+      .reduce((sum, e) => sum + pumpMl(e as never), 0)
+    const out = Math.max(0, Math.round(a.fridge + a.freezer + went - b.fridge - b.freezer))
+    return { fridge: Math.round(b.fridge), freezer: Math.round(b.freezer), in: Math.round(went), out, today: end === now }
+  }, [events, from, to, now, child?.settings])
 }
 
 // ---------------------------------------------------------------------------- a week, month or more

@@ -81,6 +81,11 @@ export function PumpingScreen({ open, onClose }: { open: boolean; onClose: () =>
   const sit = m?.sit ?? { minutes: 15, usualMin: null }
   const { plan = [], target = null, stash = null, coach = null, spot = null } = m ?? {}
   const babyName = child?.name ?? 'Baby'
+  // Opened from History's milk stash box: go straight to the stash.
+  const focus = useLeela((s) => (s.overlay?.kind === 'pumping' ? s.overlay.focus : undefined))
+  useEffect(() => {
+    if (open && focus === 'stash' && stash) window.setTimeout(() => document.getElementById('milk-stash')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150)
+  }, [open, focus, Boolean(stash)]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = async () => {
     await startTimer('pump', child?.id ?? null)
@@ -104,7 +109,11 @@ export function PumpingScreen({ open, onClose }: { open: boolean; onClose: () =>
       {!m && <p className="px-1 py-6 text-center text-[15px] text-ink-2">Working out the best times…</p>}
       {target && <TargetCard t={target} tz={tz} />}
       {plan.length > 0 && <PlanCard plan={plan} spot={spot} events={events} tz={tz} now={now} babyName={babyName} />}
-      {stash && <StashCard stash={stash} events={events} tz={tz} now={now} />}
+      {stash && (
+        <div id="milk-stash">
+          <StashCard stash={stash} events={events} tz={tz} now={now} />
+        </div>
+      )}
 
       {m && <h2 className="mt-6 mb-3 px-1 font-display text-[22px] font-bold">How it’s going</h2>}
       {!m ? null : !coach ? (
