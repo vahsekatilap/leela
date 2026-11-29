@@ -10,7 +10,7 @@
 // Requests (POST, JSON):
 //   { action: "status", days?: 1..14 }  -> { child, status, logs }
 //      status also has (added 21 Nov 2026, older Ghar builds ignore them): wake_range [from, to],
-//      pump { side, due_at, last_at, last_kind, expect_ml, other: { side, due_at } | null } | null,
+//      pump: always null since 29 Nov 2026 (pumping stays private to the parents; Ghar shows none),
 //      vitamins { list: [name], left: [name] }
 //      (added 22 Nov 2026) stash { fridge_ml, freezer_ml, oldest: { place, ml, use_by } | null },
 //      nudges [{ title, body, important }]: the same gentle words and Important notes LAPdiary shows
@@ -28,7 +28,7 @@
 //      Such a caller may only see, never log.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { sweetSpot } from './sweetspot.js'
-import { expectedMl, feedNudge, localMidnight, milkStash, nappyNudge, pumpDue, readStashCount, routineNudges, vitaminsLeft } from './alerts.js'
+import { feedNudge, localMidnight, milkStash, nappyNudge, readStashCount, routineNudges, vitaminsLeft } from './alerts.js'
 
 const GHAR_URL = 'https://sfjzdkajewcrcqzbpyou.supabase.co'
 const DAY = 86_400_000
@@ -186,22 +186,9 @@ async function status(client: Row, link: Row, days: number) {
   const next = ss?.next
   const cutoff = now - days * DAY
   const tz = family?.timezone ?? 'UTC'
-  let pump: Row | null = null
-  try {
-    const p = pumpDue(list as never, now, tz)
-    if (p) {
-      pump = {
-        side: p.other ? p.side : null,
-        due_at: new Date(p.dueAt).toISOString(),
-        last_at: new Date(p.lastAt).toISOString(),
-        last_kind: p.lastKind,
-        expect_ml: expectedMl(list as never, p.side, p.dueAt, tz, now),
-        other: p.other ? { side: p.other.side, due_at: new Date(p.other.dueAt).toISOString() } : null,
-      }
-    }
-  } catch (err) {
-    console.error('pump', err)
-  }
+  // Pumping is private to Keshav and Nida (Keshav, 29 Nov 2026): Ghar never gets it. The field
+  // stays (always null) so the reply keeps its shape; pump entries were never in `logs`.
+  const pump: Row | null = null
   // The milk stash: pumped milk in the fridge (4 days) and freezer (6 months).
   let stash: Row | null = null
   try {

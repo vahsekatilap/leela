@@ -17,6 +17,7 @@ Ghar, the family's Android app (repo `vahsekatilap/ghar`, Supabase project `sfjz
 - Every entry logged (or sleep woken) from Ghar gets `data.ghar_check = {by, what: 'logged'|'woke'}`: it counts at once (timers, sweet spot) but shows in Today's "From Ghar · to check" card (`src/components/GharCheck.tsx`) until Keshav or Nida tap Approve (removes `ghar_check`), Fix (opens the entry) or Remove; Approve all for many (Keshav, 22 Nov 2026).
 - Who may see or log is decided in Ghar (`leela_access()` there), asked with the person's own Ghar sign-in.
 - Added 29 Nov 2026 (only added): action `sleep` (name, asleep, since, room), which Ghar's server asks every minute with `x-ghar-vouch` (a one-time word Ghar checks with its `ghar_vouch()`; such callers can only see) to keep the "Leela is sleeping" banner with a running clock on family and nanny phones.
+- 29 Nov 2026 (Keshav: privacy and decency): pumping never goes to Ghar. Status `pump` is always null (field kept for the shape); pump entries were never in `logs`, and nudges sent to Ghar have no pumping ones. The milk stash (fridge/freezer ml for bottles) still goes.
 - Added 25 Nov 2026 (only added): status gives `feeding` (a nursing or bottle timer running now: kind, since, side, paused); nudges wait while she feeds.
 - Added 21 Nov 2026 (only added, nothing changed): status gives `wake_range`, `pump` and `vitamins` (the bridge now also bundles `alerts.js`); `log` takes `activity` and `vitamin`. Ghar build 3c88c19 shows and uses them.
 
