@@ -1,10 +1,8 @@
-# Check of stashclear at 36fa9fa
+# Check of stashclear at 3a4412a
 ## Lint
 OK
 ```
-mn=2091,title=eslint(no-unused-expressions)::supabase/functions/sweetspot-push/alerts.js:2:2038: Expected expression to be used
-::warning file=supabase/functions/sweetspot-push/alerts.js,line=2,endLine=2,col=7049,endColumn=7084,title=eslint(no-unused-expressions)::supabase/functions/sweetspot-push/alerts.js:2:7049: Expected expression to be used
-::warning file=supabase/functions/sweetspot-push/alerts.js,line=2,endLine=2,col=7390,endColumn=7460,title=eslint(no-unused-expressions)::supabase/functions/sweetspot-push/alerts.js:2:7390: Expected expression to be used
+tle=eslint(no-unused-expressions)::supabase/functions/sweetspot-push/alerts.js:2:7390: Expected expression to be used
 ::warning file=supabase/functions/sweetspot-push/alerts.js,line=2,endLine=2,col=8517,endColumn=8565,title=eslint(no-unused-expressions)::supabase/functions/sweetspot-push/alerts.js:2:8517: Expected expression to be used
 ::warning file=supabase/functions/sweetspot-push/alerts.js,line=2,endLine=2,col=9130,endColumn=9270,title=eslint(no-unused-expressions)::supabase/functions/sweetspot-push/alerts.js:2:9130: Expected expression to be used
 ::warning file=supabase/functions/sweetspot-push/alerts.js,line=2,endLine=2,col=9995,endColumn=10031,title=eslint(no-unused-expressions)::supabase/functions/sweetspot-push/alerts.js:2:9995: Expected expression to be used
@@ -53,51 +51,53 @@ mn=2091,title=eslint(no-unused-expressions)::supabase/functions/sweetspot-push/a
 ::warning file=supabase/functions/sweetspot-push/sweetspot.js,line=2,endLine=2,col=13747,endColumn=13834,title=eslint(no-unused-expressions)::supabase/functions/sweetspot-push/sweetspot.js:2:13747: Expected expression to be used
 ::warning file=supabase/functions/sweetspot-push/sweetspot.js,line=2,endLine=2,col=13965,endColumn=14021,title=eslint(no-unused-expressions)::supabase/functions/sweetspot-push/sweetspot.js:2:13965: Expected expression to be used
 ::warning file=supabase/functions/sweetspot-push/sweetspot.js,line=2,endLine=2,col=14418,endColumn=14490,title=eslint(no-unused-expressions)::supabase/functions/sweetspot-push/sweetspot.js:2:14418: Expected expression to be used
+::warning file=src/lib/import/classify.ts,line=153,endLine=153,col=7,endColumn=8,title=eslint(no-unused-vars)::src/lib/import/classify.ts:153:7: Variable 's' is assigned a value but never used. Unused variables should start with a '_'.
+::warning file=src/lib/import/files.ts,line=52,endLine=52,col=9,endColumn=15,title=eslint(no-control-regex)::src/lib/import/files.ts:52:9: Unexpected control characters
+::warning file=src/components/GharCheck.tsx,line=10,endLine=10,col=17,endColumn=31,title=react(only-export-components)::src/components/GharCheck.tsx:10:17: Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
 ::warning file=src/App.tsx,line=51,endLine=51,col=15,endColumn=22,title=react(set-state-in-effect)::src/App.tsx:51:15: Calling setState synchronously within an effect can trigger cascading renders
 ::warning file=src/screens/ReportScreen.tsx,line=222,endLine=222,col=46,endColumn=56,title=react(purity)::src/screens/ReportScreen.tsx:222:46: Cannot call impure function during render
+::warning file=src/components/NoteEditor.tsx,line=236,endLine=236,col=52,endColumn=62,title=react(purity)::src/components/NoteEditor.tsx:236:52: Cannot call impure function during render
+::warning file=src/components/TimeField.tsx,line=159,endLine=159,col=15,endColumn=25,title=react(purity)::src/components/TimeField.tsx:159:15: Cannot call impure function during render
 ::warning file=src/screens/BookScreen.tsx,line=186,endLine=186,col=77,endColumn=87,title=react(purity)::src/screens/BookScreen.tsx:186:77: Cannot call impure function during render
 ::warning file=src/screens/BookScreen.tsx,line=38,endLine=38,col=5,endColumn=15,title=react(set-state-in-effect)::src/screens/BookScreen.tsx:38:5: Calling setState synchronously within an effect can trigger cascading renders
-::warning file=src/components/TimeField.tsx,line=159,endLine=159,col=15,endColumn=25,title=react(purity)::src/components/TimeField.tsx:159:15: Cannot call impure function during render
-::warning file=src/components/NoteEditor.tsx,line=236,endLine=236,col=52,endColumn=62,title=react(purity)::src/components/NoteEditor.tsx:236:52: Cannot call impure function during render
+::warning file=src/screens/SolidsScreen.tsx,line=49,endLine=49,col=15,endColumn=25,title=react(purity)::src/screens/SolidsScreen.tsx:49:15: Cannot call impure function during render
 ::warning file=src/components/AddRecords.tsx,line=204,endLine=204,col=63,endColumn=73,title=react(purity)::src/components/AddRecords.tsx:204:63: Cannot call impure function during render
 ::warning file=src/components/AddRecords.tsx,line=244,endLine=244,col=17,endColumn=27,title=react(purity)::src/components/AddRecords.tsx:244:17: Cannot call impure function during render
 ::warning file=src/components/AddRecords.tsx,line=245,endLine=245,col=32,endColumn=42,title=react(purity)::src/components/AddRecords.tsx:245:32: Cannot call impure function during render
 ::warning file=src/components/AddRecords.tsx,line=258,endLine=258,col=57,endColumn=67,title=react(purity)::src/components/AddRecords.tsx:258:57: Cannot call impure function during render
-::warning file=src/components/AlertSettings.tsx,line=8,endLine=8,col=14,endColumn=26,title=react(only-export-components)::src/components/AlertSettings.tsx:8:14: Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
-::warning file=src/components/AlertSettings.tsx,line=15,endLine=15,col=17,endColumn=25,title=react(only-export-components)::src/components/AlertSettings.tsx:15:17: Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
-::warning file=src/components/AlertSettings.tsx,line=19,endLine=19,col=23,endColumn=33,title=react(only-export-components)::src/components/AlertSettings.tsx:19:23: Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+::warning file=src/screens/DiaryScreen.tsx,line=32,endLine=32,col=15,endColumn=25,title=react(purity)::src/screens/DiaryScreen.tsx:32:15: Cannot call impure function during render
+::warning file=src/screens/DiaryScreen.tsx,line=154,endLine=154,col=72,endColumn=82,title=react(purity)::src/screens/DiaryScreen.tsx:154:72: Cannot call impure function during render
+::warning file=src/screens/DevelopmentScreen.tsx,line=24,endLine=24,col=67,endColumn=77,title=react(purity)::src/screens/DevelopmentScreen.tsx:24:67: Cannot call impure function during render
+::warning file=src/screens/HistorySearch.tsx,line=45,endLine=45,col=17,endColumn=27,title=react(purity)::src/screens/HistorySearch.tsx:45:17: Cannot call impure function during render
+::warning file=src/screens/HistorySearch.tsx,line=123,endLine=123,col=47,endColumn=57,title=react(purity)::src/screens/HistorySearch.tsx:123:47: Cannot call impure function during render
 ::warning file=src/screens/HistoryScreen.tsx,line=67,endLine=67,col=76,endColumn=86,title=react(purity)::src/screens/HistoryScreen.tsx:67:76: Cannot call impure function during render
 ::warning file=src/screens/HistoryScreen.tsx,line=54,endLine=54,col=5,endColumn=18,title=react(set-state-in-effect)::src/screens/HistoryScreen.tsx:54:5: Calling setState synchronously within an effect can trigger cascading renders
-::warning file=src/components/SleepSheet.tsx,line=48,endLine=48,col=7,endColumn=14,title=react(set-state-in-effect)::src/components/SleepSheet.tsx:48:7: Calling setState synchronously within an effect can trigger cascading renders
-::warning file=src/screens/SolidsScreen.tsx,line=49,endLine=49,col=15,endColumn=25,title=react(purity)::src/screens/SolidsScreen.tsx:49:15: Cannot call impure function during render
+::warning file=src/screens/VaccinesScreen.tsx,line=25,endLine=25,col=26,endColumn=36,title=react(purity)::src/screens/VaccinesScreen.tsx:25:26: Cannot call impure function during render
 ::warning file=src/screens/ImportScreen.tsx,line=285,endLine=285,col=175,endColumn=185,title=react(purity)::src/screens/ImportScreen.tsx:285:175: Cannot call impure function during render
 ::warning file=src/screens/ImportScreen.tsx,line=797,endLine=797,col=81,endColumn=91,title=react(purity)::src/screens/ImportScreen.tsx:797:81: Cannot call impure function during render
 ::warning file=src/screens/ImportScreen.tsx,line=128,endLine=128,col=5,endColumn=12,title=react(set-state-in-effect)::src/screens/ImportScreen.tsx:128:5: Calling setState synchronously within an effect can trigger cascading renders
-::warning file=src/screens/PumpingScreen.tsx,line=445,endLine=445,col=9,endColumn=14,title=eslint(no-unused-vars)::src/screens/PumpingScreen.tsx:445:9: Variable 'empty' is declared but never used. Unused variables should start with a '_'.
-::warning file=src/screens/PumpingScreen.tsx,line=54,endLine=54,col=29,endColumn=39,title=react(purity)::src/screens/PumpingScreen.tsx:54:29: Cannot call impure function during render
-::warning file=src/screens/PumpingScreen.tsx,line=439,endLine=439,col=67,endColumn=77,title=react(purity)::src/screens/PumpingScreen.tsx:439:67: Cannot call impure function during render
-::warning file=src/screens/PumpingScreen.tsx,line=287,endLine=287,col=10,endColumn=16,title=react(set-state-in-effect)::src/screens/PumpingScreen.tsx:287:10: Calling setState synchronously within an effect can trigger cascading renders
 ::warning file=src/screens/VisitScreen.tsx,line=26,endLine=26,col=15,endColumn=25,title=react(purity)::src/screens/VisitScreen.tsx:26:15: Cannot call impure function during render
 ::warning file=src/screens/VisitScreen.tsx,line=27,endLine=27,col=92,endColumn=102,title=react(purity)::src/screens/VisitScreen.tsx:27:92: Cannot call impure function during render
 ::warning file=src/screens/VisitScreen.tsx,line=35,endLine=35,col=35,endColumn=45,title=react(purity)::src/screens/VisitScreen.tsx:35:35: Cannot call impure function during render
 ::warning file=src/screens/VisitScreen.tsx,line=152,endLine=152,col=19,endColumn=23,title=react(set-state-in-effect)::src/screens/VisitScreen.tsx:152:19: Calling setState synchronously within an effect can trigger cascading renders
+::warning file=src/components/AlertSettings.tsx,line=8,endLine=8,col=14,endColumn=26,title=react(only-export-components)::src/components/AlertSettings.tsx:8:14: Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+::warning file=src/components/AlertSettings.tsx,line=15,endLine=15,col=17,endColumn=25,title=react(only-export-components)::src/components/AlertSettings.tsx:15:17: Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+::warning file=src/components/AlertSettings.tsx,line=19,endLine=19,col=23,endColumn=33,title=react(only-export-components)::src/components/AlertSettings.tsx:19:23: Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
+::warning file=src/screens/OnboardingScreen.tsx,line=164,endLine=164,col=77,endColumn=87,title=react(purity)::src/screens/OnboardingScreen.tsx:164:77: Cannot call impure function during render
 ::warning file=src/components/ChildSheet.tsx,line=14,endLine=14,col=17,endColumn=27,title=react(purity)::src/components/ChildSheet.tsx:14:17: Cannot call impure function during render
 ::warning file=src/components/ChildSheet.tsx,line=18,endLine=18,col=5,endColumn=12,title=react(set-state-in-effect)::src/components/ChildSheet.tsx:18:5: Calling setState synchronously within an effect can trigger cascading renders
 ::warning file=src/components/Sheet.tsx,line=8,endLine=8,col=17,endColumn=31,title=react(only-export-components)::src/components/Sheet.tsx:8:17: Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.
 ::warning file=src/components/Sheet.tsx,line=10,endLine=10,col=10,endColumn=18,title=react(refs)::src/components/Sheet.tsx:10:10: Cannot access refs during render
-::warning file=src/screens/OnboardingScreen.tsx,line=164,endLine=164,col=77,endColumn=87,title=react(purity)::src/screens/OnboardingScreen.tsx:164:77: Cannot call impure function during render
-::warning file=src/screens/DiaryScreen.tsx,line=32,endLine=32,col=15,endColumn=25,title=react(purity)::src/screens/DiaryScreen.tsx:32:15: Cannot call impure function during render
-::warning file=src/screens/DiaryScreen.tsx,line=154,endLine=154,col=72,endColumn=82,title=react(purity)::src/screens/DiaryScreen.tsx:154:72: Cannot call impure function during render
-::warning file=src/screens/DevelopmentScreen.tsx,line=24,endLine=24,col=67,endColumn=77,title=react(purity)::src/screens/DevelopmentScreen.tsx:24:67: Cannot call impure function during render
-::warning file=src/screens/VaccinesScreen.tsx,line=25,endLine=25,col=26,endColumn=36,title=react(purity)::src/screens/VaccinesScreen.tsx:25:26: Cannot call impure function during render
+::warning file=src/screens/PumpingScreen.tsx,line=54,endLine=54,col=29,endColumn=39,title=react(purity)::src/screens/PumpingScreen.tsx:54:29: Cannot call impure function during render
+::warning file=src/screens/PumpingScreen.tsx,line=439,endLine=439,col=67,endColumn=77,title=react(purity)::src/screens/PumpingScreen.tsx:439:67: Cannot call impure function during render
+::warning file=src/screens/PumpingScreen.tsx,line=287,endLine=287,col=10,endColumn=16,title=react(set-state-in-effect)::src/screens/PumpingScreen.tsx:287:10: Calling setState synchronously within an effect can trigger cascading renders
+::warning file=src/components/SleepSheet.tsx,line=48,endLine=48,col=7,endColumn=14,title=react(set-state-in-effect)::src/components/SleepSheet.tsx:48:7: Calling setState synchronously within an effect can trigger cascading renders
 ::warning file=src/components/LogSheet.tsx,line=934,endLine=934,col=15,endColumn=25,title=react(purity)::src/components/LogSheet.tsx:934:15: Cannot call impure function during render
 ::warning file=src/components/LogSheet.tsx,line=963,endLine=963,col=58,endColumn=68,title=react(purity)::src/components/LogSheet.tsx:963:58: Cannot call impure function during render
 ::warning file=src/components/LogSheet.tsx,line=1054,endLine=1054,col=72,endColumn=82,title=react(purity)::src/components/LogSheet.tsx:1054:72: Cannot call impure function during render
-::warning file=src/screens/HistorySearch.tsx,line=45,endLine=45,col=17,endColumn=27,title=react(purity)::src/screens/HistorySearch.tsx:45:17: Cannot call impure function during render
-::warning file=src/screens/HistorySearch.tsx,line=123,endLine=123,col=47,endColumn=57,title=react(purity)::src/screens/HistorySearch.tsx:123:47: Cannot call impure function during render
 
-Found 156 warnings and 0 errors.
-Finished in 129ms on 145 files with 116 rules using 4 threads.
+Found 155 warnings and 0 errors.
+Finished in 101ms on 145 files with 116 rules using 4 threads.
 ```
 ## Unit tests
 OK
@@ -132,23 +132,104 @@ OK
 
   supabase/functions/sweetspot-push/sweetspot.js  15.0kb
 
-⚡ Done in 4ms
+⚡ Done in 29ms
 
   supabase/functions/sweetspot-push/alerts.js  26.8kb
 
-⚡ Done in 4ms
+⚡ Done in 57ms
 ```
 ## Edge bundles compared with the committed ones
 ```
 ```
 ## Build
-FAILED
+OK
 ```
 
 > leela@0.0.0 build
 > tsc -b && vite build
 
-src/screens/PumpingScreen.tsx(445,9): error TS6133: 'empty' is declared but its value is never read.
+[36mvite v8.3.5 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 5448 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/registerSW.js                                             0.14 kB
+dist/manifest.webmanifest                                      0.48 kB
+dist/index.html                                                3.07 kB │ gzip:   1.06 kB
+dist/assets/baloo-2-vietnamese-wght-normal-C4ZonJY6.woff2      9.88 kB
+dist/assets/mukta-latin-400-normal-DWf8bB-R.woff              17.37 kB
+dist/assets/mukta-latin-500-normal-BAENrU04.woff              17.74 kB
+dist/assets/mukta-latin-600-normal-DDl5VSnm.woff              17.80 kB
+dist/assets/mukta-latin-700-normal-B651Istf.woff              17.92 kB
+dist/assets/mukta-latin-400-normal-DXND9OdD.woff2             20.48 kB
+dist/assets/mukta-latin-600-normal-5TtPlXMC.woff2             21.17 kB
+dist/assets/mukta-latin-500-normal-9gFvN3k4.woff2             21.23 kB
+dist/assets/mukta-latin-700-normal-CI4CvK0O.woff2             21.60 kB
+dist/assets/baloo-2-latin-ext-wght-normal-Dz43yst_.woff2      27.38 kB
+dist/assets/baloo-2-latin-wght-normal-B_TVFhwJ.woff2          33.18 kB
+dist/assets/baloo-2-devanagari-wght-normal-B4j4n2PV.woff2    115.14 kB
+dist/assets/pdf.worker.min-CjEcRF4W.mjs                    1,264.34 kB
+dist/assets/index-BKYBSgMJ.css                                41.22 kB │ gzip:   9.31 kB
+dist/assets/pdf.worker.min-BBgG5STW.js                         0.07 kB │ gzip:   0.09 kB
+dist/assets/TellScreen-BTlNkwmL.js                             0.29 kB │ gzip:   0.22 kB
+dist/assets/uuid-B2BVraWC.js                                   0.33 kB │ gzip:   0.23 kB
+dist/assets/useWidth-NxaVFVaP.js                               0.39 kB │ gzip:   0.28 kB
+dist/assets/units-CL0ynjfU.js                                  0.44 kB │ gzip:   0.26 kB
+dist/assets/chartUtils-D9mjUp18.js                             0.90 kB │ gzip:   0.54 kB
+dist/assets/photos-Do2kTAgg.js                                 1.19 kB │ gzip:   0.69 kB
+dist/assets/CaretDown.es-DWicCw5H.js                           1.36 kB │ gzip:   0.55 kB
+dist/assets/CaretRight.es-BJHJtG1v.js                          1.38 kB │ gzip:   0.54 kB
+dist/assets/ArrowLeft.es-ByY-GZXt.js                           1.54 kB │ gzip:   0.60 kB
+dist/assets/MagnifyingGlass.es-CdKolaxi.js                     1.63 kB │ gzip:   0.66 kB
+dist/assets/supplements-BKXA8NwM.js                            1.91 kB │ gzip:   0.98 kB
+dist/assets/FileText.es-DF4ZlpTn.js                            2.61 kB │ gzip:   0.79 kB
+dist/assets/FileArrowUp.es-XpjqvcLJ.js                         2.70 kB │ gzip:   0.89 kB
+dist/assets/NotePencil.es-C-A0_4y5.js                          2.74 kB │ gzip:   0.93 kB
+dist/assets/Printer.es-Dr8AZYI0.js                             2.97 kB │ gzip:   1.06 kB
+dist/assets/DevelopmentScreen-Dqdy2_Y1.js                      3.19 kB │ gzip:   1.52 kB
+dist/assets/Drop.es-PA-g4ypG.js                                3.19 kB │ gzip:   1.11 kB
+dist/assets/period-Bg-G5vYx.js                                 3.42 kB │ gzip:   1.36 kB
+dist/assets/BarChart-CxoBiq7L.js                               3.80 kB │ gzip:   1.84 kB
+dist/assets/bits-DPQbck5D.js                                   3.95 kB │ gzip:   1.56 kB
+dist/assets/AdminScreen-Ca0WBU4-.js                            4.13 kB │ gzip:   1.75 kB
+dist/assets/Lightbulb.es-CKZ7UI6_.js                           4.34 kB │ gzip:   1.42 kB
+dist/assets/development-BlHKNla0.js                            4.62 kB │ gzip:   1.93 kB
+dist/assets/alerts-DQOYj9rD.js                                 4.99 kB │ gzip:   2.22 kB
+dist/assets/PhotoPicker-BAJWJUud.js                            5.23 kB │ gzip:   2.08 kB
+dist/assets/NotesScreen-Btz_iU8k.js                            5.37 kB │ gzip:   2.28 kB
+dist/assets/vaccines-BC2qrTr3.js                               5.91 kB │ gzip:   2.22 kB
+dist/assets/actions-BQuKb9uz.js                                7.04 kB │ gzip:   2.21 kB
+dist/assets/ReportScreen-DzHLaju0.js                           7.78 kB │ gzip:   2.91 kB
+dist/assets/GrowthCard-EG7RsVVf.js                             7.88 kB │ gzip:   3.28 kB
+dist/assets/solids-BUppUhGX.js                                 7.98 kB │ gzip:   3.28 kB
+dist/assets/VaccinesScreen-BUIeuOxs.js                        10.00 kB │ gzip:   3.52 kB
+dist/assets/Star.es-B1iIU6mc.js                               10.36 kB │ gzip:   3.70 kB
+dist/assets/charts-Db6KkH-I.js                                10.70 kB │ gzip:   4.80 kB
+dist/assets/DiaryScreen-Dexp7ZOX.js                           10.77 kB │ gzip:   3.77 kB
+dist/assets/VisitScreen-0RXpkwrw.js                           11.19 kB │ gzip:   4.37 kB
+dist/assets/BookScreen-D3NjnHcC.js                            13.28 kB │ gzip:   4.73 kB
+dist/assets/TimeField-EHrwtEdH.js                             15.33 kB │ gzip:   5.13 kB
+dist/assets/insights-CLJhJNTS.js                              15.93 kB │ gzip:   5.38 kB
+dist/assets/AddRecords-C41_Zqnx.js                            18.47 kB │ gzip:   7.40 kB
+dist/assets/SolidsScreen-CAW3C9iq.js                          27.48 kB │ gzip:   9.41 kB
+dist/assets/ImportScreen-DS99VSOS.js                          37.30 kB │ gzip:  13.99 kB
+dist/assets/PumpingScreen-C3Y0gjl_.js                         37.34 kB │ gzip:  12.76 kB
+dist/assets/HistoryScreen-B-6hAP6h.js                         38.11 kB │ gzip:  11.77 kB
+dist/assets/FamilyScreen-B1sdfmn7.js                          50.24 kB │ gzip:  15.64 kB
+dist/assets/Icon-8JuimRT1.js                                  70.99 kB │ gzip:  18.91 kB
+dist/assets/Sheet-CpB21oUJ.js                                139.72 kB │ gzip:  46.86 kB
+dist/assets/ui-XR7kgWwZ.js                                   377.80 kB │ gzip: 106.07 kB
+dist/assets/pdf-ULJPBbF3.js                                  430.16 kB │ gzip: 129.27 kB
+dist/assets/index-B5hiYdKQ.js                                481.98 kB │ gzip: 150.61 kB
+
+[32m✓ built in 536ms[39m
+
+[36mPWA v2.0.0[39m
+mode      [35mgenerateSW[39m
+precache  [32m74 entries[39m [2m(2201.56 KiB)[22m
+files generated
+  [2mdist/sw.js[22m
+  [2mdist/workbox-9c191d2f.js[22m
 ```
 ## Preview build
 OK
@@ -179,7 +260,7 @@ preview/assets/pdf.worker.min-DI4FfYVf.js                         0.08 kB │ gz
 preview/assets/uuid-B2BVraWC.js                                   0.33 kB │ gzip:   0.23 kB
 preview/assets/useWidth-lL7MGfKo.js                               0.39 kB │ gzip:   0.28 kB
 preview/assets/units-CL0ynjfU.js                                  0.44 kB │ gzip:   0.26 kB
-preview/assets/TellScreen-CKdQYP3m.js                             0.47 kB │ gzip:   0.30 kB
+preview/assets/TellScreen-B2c1Oi62.js                             0.47 kB │ gzip:   0.31 kB
 preview/assets/chartUtils-CdKJkVap.js                             0.90 kB │ gzip:   0.54 kB
 preview/assets/photos-Bg2H5A7Z.js                                 1.23 kB │ gzip:   0.70 kB
 preview/assets/CaretDown.es-CX6Xgdwh.js                           1.39 kB │ gzip:   0.56 kB
@@ -194,53 +275,53 @@ preview/assets/Printer.es-B-pnrVNg.js                             3.00 kB │ gz
 preview/assets/Drop.es-V_eLQ_Dw.js                                3.22 kB │ gzip:   1.12 kB
 preview/assets/period-_GEV-tg7.js                                 3.42 kB │ gzip:   1.36 kB
 preview/assets/Lightbulb.es-CcpkU-lQ.js                           4.37 kB │ gzip:   1.44 kB
-preview/assets/DevelopmentScreen-BkPcSiiV.js                      4.60 kB │ gzip:   1.72 kB
+preview/assets/DevelopmentScreen-DuKT3_M5.js                      4.60 kB │ gzip:   1.72 kB
 preview/assets/development-BlHKNla0.js                            4.62 kB │ gzip:   1.93 kB
 preview/assets/alerts-DQOYj9rD.js                                 4.99 kB │ gzip:   2.22 kB
 preview/assets/seed-CjKy_2c6.js                                   5.10 kB │ gzip:   2.37 kB
 preview/assets/BarChart-Cp5k0I5Q.js                               5.16 kB │ gzip:   2.07 kB
 preview/assets/vaccines-BC2qrTr3.js                               5.91 kB │ gzip:   2.22 kB
-preview/assets/AdminScreen-jAQ8jkSY.js                            6.01 kB │ gzip:   1.99 kB
+preview/assets/AdminScreen-Bf9H2atB.js                            6.01 kB │ gzip:   1.99 kB
 preview/assets/bits-Ae0XreNU.js                                   6.01 kB │ gzip:   1.83 kB
 preview/assets/PhotoPicker-B2E6AsNn.js                            6.16 kB │ gzip:   2.26 kB
 preview/assets/actions-ClGjlA1_.js                                7.07 kB │ gzip:   2.25 kB
-preview/assets/NotesScreen-Cq_agmz8.js                            7.68 kB │ gzip:   2.60 kB
+preview/assets/NotesScreen-CXieAhJV.js                            7.68 kB │ gzip:   2.60 kB
 preview/assets/solids-BUppUhGX.js                                 7.98 kB │ gzip:   3.28 kB
 preview/assets/Star.es-Cc3HvZHn.js                               10.39 kB │ gzip:   3.72 kB
 preview/assets/GrowthCard-DoJvRudN.js                            10.64 kB │ gzip:   3.68 kB
 preview/assets/charts-DJ07ivPw.js                                10.70 kB │ gzip:   4.80 kB
-preview/assets/ReportScreen-CPmLGhPW.js                          11.40 kB │ gzip:   3.31 kB
-preview/assets/VisitScreen-DkOJHyRX.js                           13.44 kB │ gzip:   4.66 kB
-preview/assets/VaccinesScreen-D0AeQj2E.js                        14.15 kB │ gzip:   4.01 kB
-preview/assets/DiaryScreen-Cxu3-e3M.js                           14.95 kB │ gzip:   4.25 kB
+preview/assets/ReportScreen-BsrzUG0F.js                          11.40 kB │ gzip:   3.31 kB
+preview/assets/VisitScreen-DS36bap6.js                           13.44 kB │ gzip:   4.66 kB
+preview/assets/VaccinesScreen-eEvjD2s8.js                        14.15 kB │ gzip:   4.01 kB
+preview/assets/DiaryScreen-B6sfvIUv.js                           14.95 kB │ gzip:   4.25 kB
 preview/assets/insights-Dq1FCfs6.js                              15.93 kB │ gzip:   5.38 kB
-preview/assets/BookScreen-C3b3wXLT.js                            18.54 kB │ gzip:   5.28 kB
+preview/assets/BookScreen-L2T9tPj6.js                            18.54 kB │ gzip:   5.28 kB
 preview/assets/TimeField-BWeSMgJx.js                             18.81 kB │ gzip:   5.56 kB
-preview/assets/AddRecords-Dgm-MNV3.js                            21.18 kB │ gzip:   7.77 kB
+preview/assets/AddRecords-dQYLg4SM.js                            21.18 kB │ gzip:   7.77 kB
 preview/assets/store-T60GmzNd.js                                 23.61 kB │ gzip:   8.67 kB
-preview/assets/SolidsScreen-DNktDHB-.js                          34.94 kB │ gzip:  10.21 kB
-preview/assets/ImportScreen-D4KeuETu.js                          45.61 kB │ gzip:  14.87 kB
-preview/assets/PumpingScreen-DHQtmKr4.js                         45.69 kB │ gzip:  13.64 kB
-preview/assets/HistoryScreen-JVcxF2dy.js                         51.53 kB │ gzip:  13.23 kB
-preview/assets/FamilyScreen-CW5imYzU.js                          59.56 kB │ gzip:  16.59 kB
+preview/assets/SolidsScreen-Drnz6KAA.js                          34.94 kB │ gzip:  10.21 kB
+preview/assets/ImportScreen-Djlf_DiN.js                          45.61 kB │ gzip:  14.87 kB
+preview/assets/PumpingScreen-HbS9AJqv.js                         45.67 kB │ gzip:  13.62 kB
+preview/assets/HistoryScreen-i4wnvn41.js                         51.53 kB │ gzip:  13.23 kB
+preview/assets/FamilyScreen-BWJ6KCrq.js                          59.56 kB │ gzip:  16.59 kB
 preview/assets/Icon-dgj5Z8PC.js                                  71.81 kB │ gzip:  19.09 kB
 preview/assets/Sheet-Caayaz5u.js                                149.19 kB │ gzip:  50.68 kB
 preview/assets/ui-D2aeaOrk.js                                   373.86 kB │ gzip: 104.49 kB
 preview/assets/pdf-ULJPBbF3.js                                  430.16 kB │ gzip: 129.27 kB
-preview/assets/index-DF4uDbnQ.js                                720.68 kB │ gzip: 211.77 kB
+preview/assets/index-DIKj0vAa.js                                720.68 kB │ gzip: 211.76 kB
 
 [33m[plugin builtin:vite-reporter] 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
-[32m✓ built in 720ms[39m
+[32m✓ built in 541ms[39m
 
 [36mPWA v2.0.0[39m
 mode      [35mgenerateSW[39m
-precache  [32m76 entries[39m [2m(2552.55 KiB)[22m
+precache  [32m76 entries[39m [2m(2552.53 KiB)[22m
 files generated
   [2mpreview/sw.js[22m
   [2mpreview/workbox-7e5eb42b.js[22m
 ```
-RESULT: FAILED
+RESULT: PASSED
