@@ -975,7 +975,7 @@ function StashFrom({ value, onChange, events }: { value: EventData['stash']; onC
         allowNone
         compact
       />
-      {value === undefined && <p className="mt-1.5 text-[13px] text-ink-2">Not chosen: it’s taken from the fridge milk first, oldest first.</p>}
+      {value === undefined && <p className="mt-1.5 text-[13px] text-ink-2">Not chosen: the milk stash stays as it is. Choose Fridge or Freezer to take this bottle out of it.</p>}
     </Field>
   )
 }

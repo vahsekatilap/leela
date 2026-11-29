@@ -255,7 +255,7 @@ function DayView({
                   <span className="truncate text-[13px] text-ink-2">ml fridge</span>
                 </span>
                 <span className="block truncate text-[13px] text-ink-2">
-                  {[stash.freezer ? `${stash.freezer} freezer` : null, stash.in ? `+${stash.in} in` : null, stash.out ? `−${stash.out} out` : null].filter(Boolean).join(' · ') || 'Tap to see or correct'}
+                  {[stash.freezer ? `${stash.freezer} in freezer` : null, stash.in ? `${stash.in} put in` : null, stash.out ? `${stash.out} used` : null].filter(Boolean).join(' · ') || 'Tap to see or correct'}
                 </span>
               </button>
             </li>

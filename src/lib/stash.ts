@@ -2,9 +2,10 @@
 // oldest first. No libraries (bundled into the server's reminders too).
 //
 // - A pumping goes into the stash when its entry says `data.stash` = 'fridge' or 'freezer'.
-// - A breast-milk bottle takes from the stash: from the place it names (`data.stash`), from
-//   nowhere when it says 'fresh', and when it says nothing (older entries, Ghar) from the fridge
-//   and then the freezer if they had milk then, oldest first, skipping milk that was too old.
+// - A breast-milk bottle takes from the stash only when it names the place (`data.stash` fridge or
+//   freezer), oldest first; 'fresh' or nothing takes nothing (unsaid ones are asked about on the
+//   stash card, as unsaid pumpings are). Until 29 Nov 2026 unsaid bottles were taken from the
+//   fridge silently, which made totals hard to follow.
 // - `data.stash_gone_at` marks pumped milk used up or thrown away from then on.
 // - A count by hand (`children.settings.stash`: at, fridge_ml, freezer_ml) sets what's really
 //   there at that moment: less takes out the oldest milk, more adds milk counted at that time.
@@ -84,10 +85,13 @@ export function milkStash(events: Ev[], now: number, count?: StashCount | null):
       const at = e.ended_at ? Date.parse(e.ended_at) : Date.parse(e.started_at)
       const gone = typeof e.data.stash_gone_at === 'string' ? Date.parse(e.data.stash_gone_at) : null
       steps.push({ t: at, kind: 'in', lot: { id: e.id, at, place, ml, left: ml, useBy: at + KEEP_MS[place] }, goneAt: gone })
-    } else if (e.type === 'bottle' && e.data.contents === 'breast' && e.data.stash !== 'fresh') {
+    } else if (e.type === 'bottle' && e.data.contents === 'breast') {
+      // Only a bottle that says Fridge or Freezer takes from the stash (like a pumping only adds when
+      // it says where it went); one that doesn't say is asked about on the stash card.
       const ml = num(e.data.amount_ml)
-      if (!ml) continue
-      steps.push({ t: Date.parse(e.started_at), kind: 'out', ml, from: placeOf(e.data.stash) ?? 'auto' })
+      const from = placeOf(e.data.stash)
+      if (!ml || !from) continue
+      steps.push({ t: Date.parse(e.started_at), kind: 'out', ml, from })
     }
   }
   const order = { in: 0, out: 1, set: 2 }

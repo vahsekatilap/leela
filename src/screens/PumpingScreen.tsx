@@ -427,6 +427,12 @@ function StashCard({ stash, events, tz, now }: { stash: ReturnType<typeof milkSt
     .filter((e) => e.type === 'pump' && !e.timer_state && e.data.stash === undefined && pumpMl(e as never) > 0 && Date.parse(e.started_at) > now - 4 * 24 * 3_600_000)
     .sort((a, b) => b.started_at.localeCompare(a.started_at))
     .slice(0, 12)
+  // Breast-milk bottles from the last 4 days not yet said where the milk came from.
+  const unsaidBottles = events
+    .filter((e) => e.type === 'bottle' && !e.timer_state && e.data.contents === 'breast' && e.data.stash === undefined && (e.data.amount_ml ?? 0) > 0 && Date.parse(e.started_at) > now - 4 * 24 * 3_600_000)
+    .sort((a, b) => b.started_at.localeCompare(a.started_at))
+    .slice(0, 12)
+  const from = (e: LeelaEvent, place: Place | 'fresh') => void editEvent(e.id, { data: { ...e.data, stash: place } }, { base: e.updated_at })
   const put = (e: LeelaEvent, place: Place | 'fed') => void editEvent(e.id, { data: { ...e.data, stash: place } }, { base: e.updated_at })
   const gone = (id: string) => {
     const e = useLeela.getState().events[id]
@@ -505,6 +511,25 @@ function StashCard({ stash, events, tz, now }: { stash: ReturnType<typeof milkSt
         </div>
       )}
 
+      {unsaidBottles.length > 0 && (
+        <div className="mb-3 space-y-2">
+          <p className="text-[14px] font-semibold">Which milk was in these bottles?</p>
+          {unsaidBottles.map((e) => (
+            <div key={e.id} className="flex flex-wrap items-center gap-2 text-[14px]">
+              <span className="num mr-auto">
+                {Date.parse(e.started_at) < dayStart(now, tz).getTime() ? `${weekday(Date.parse(e.started_at), tz)} ` : ''}
+                {fmtTime(e.started_at, tz)} · bottle {e.data.amount_ml} ml
+              </span>
+              {(['fresh', 'fridge', 'freezer'] as const).map((p) => (
+                <button key={p} type="button" onClick={() => from(e, p)} className="min-h-10 rounded-full bg-card-2 px-3.5 font-semibold ring-1 ring-line">
+                  {p === 'fresh' ? 'Fresh' : p === 'fridge' ? 'Fridge' : 'Freezer'}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+
       {stash.lots.length > 0 && (
         <ul className="mb-2 space-y-2">
           {stash.lots.slice(0, 8).map((l) => (
@@ -518,7 +543,7 @@ function StashCard({ stash, events, tz, now }: { stash: ReturnType<typeof milkSt
         </p>
       )}
       <p className="text-[13px] leading-snug text-ink-3">
-        {empty ? 'After pumping, choose Fridge or Freezer and the milk is counted here; breast-milk bottles take from it, oldest first. ' : ''}
+        Pumpings marked Fridge or Freezer add milk here; bottles marked Fridge or Freezer take it out, oldest first. Nothing else changes it. 
         Fridge up to 4 days, freezer best within 6 months. Thaw in the fridge, use thawed milk within a day and never refreeze it.
       </p>
     </Panel>

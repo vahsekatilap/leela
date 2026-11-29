@@ -20,9 +20,12 @@ const ev = (type: string, start: number, end: number | null, data: Record<string
   const b = ev('pump', at('16', '08:00'), at('16', '08:20'), { left_ml: 50, stash: 'freezer' })
   const c = ev('pump', at('17', '08:00'), at('17', '08:20'), { right_ml: 70, stash: 'fridge' })
   const fedNow = ev('pump', at('17', '12:00'), at('17', '12:20'), { left_ml: 30, stash: 'fed' })
-  // Bottles: one fresh (doesn't count), one not said (fridge first, oldest), one from the freezer.
+  // Bottles: one fresh (doesn't count), one from the fridge (oldest first), one from the freezer.
   const fresh = ev('bottle', at('17', '13:00'), null, { contents: 'breast', amount_ml: 30, stash: 'fresh' })
-  const auto = ev('bottle', at('17', '15:00'), null, { contents: 'breast', amount_ml: 120 })
+  const auto = ev('bottle', at('17', '15:00'), null, { contents: 'breast', amount_ml: 120, stash: 'fridge' })
+  // Not said: takes nothing.
+  const unsaid = ev('bottle', at('17', '16:00'), null, { contents: 'breast', amount_ml: 40 })
+  assert.equal(milkStash([a, unsaid], at('17', '17:00')).fridgeMl, 100)
   const frz = ev('bottle', at('18', '10:00'), null, { contents: 'breast', amount_ml: 20, stash: 'freezer' })
   const formula = ev('bottle', at('18', '11:00'), null, { contents: 'formula', amount_ml: 90 })
   const s = milkStash([a, b, c, fedNow, fresh, auto, frz, formula], at('18', '12:00'))
@@ -40,10 +43,6 @@ const ev = (type: string, start: number, end: number | null, data: Record<string
   // Thrown away: gone from then on.
   const gone = { ...c, data: { ...c.data, stash_gone_at: new Date(at('19', '09:00')).toISOString() } }
   assert.equal(milkStash([a, b, gone, auto], at('19', '10:00')).fridgeMl, 0)
-  // Milk past its 4 days isn't taken by a bottle that didn't say where from.
-  const old = ev('pump', at('10', '08:00'), at('10', '08:20'), { left_ml: 80, stash: 'fridge' })
-  const later = ev('bottle', at('16', '09:00'), null, { contents: 'breast', amount_ml: 60 })
-  assert.equal(milkStash([old, later], at('16', '10:00')).usedWeek.bottles, 0)
   assert.match(stashText(fridge, TZ).title, /8:20 AM/)
 }
 
