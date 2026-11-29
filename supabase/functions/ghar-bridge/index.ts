@@ -21,6 +21,11 @@
 //      feed: detail "Breast" | "Bottle" | "Formula" | "Solids", optionally "· 90 ml" and, for breast
 //      milk, "· fridge" / "· freezer" / "· fresh" (where the milk came from, for the stash)
 //   { action: "delete", id }            -> { ok }   (only entries that were logged from Ghar)
+//   { action: "sleep" }                 -> { name, asleep, since, room }   (added 29 Nov 2026)
+//      a light check for Ghar's server, which keeps the "Leela is sleeping" banner on phones.
+//      Ghar's server asks without a person's sign-in: it sends x-ghar-vouch, a one-time word it
+//      just saved in its own database, and this function asks Ghar (ghar_vouch) whether it did.
+//      Such a caller may only see, never log.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { sweetSpot } from './sweetspot.js'
 import { expectedMl, feedNudge, localMidnight, milkStash, nappyNudge, pumpDue, readStashCount, routineNudges, vitaminsLeft } from './alerts.js'
@@ -51,6 +56,17 @@ interface Access {
 async function gharAccess(req: Request): Promise<Access | null> {
   const auth = req.headers.get('Authorization') ?? ''
   const key = req.headers.get('x-ghar-apikey') ?? ''
+  const vouch = req.headers.get('x-ghar-vouch') ?? ''
+  if (vouch && key) {
+    const res = await fetch(`${GHAR_URL}/rest/v1/rpc/ghar_vouch`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ n: vouch }),
+    })
+    if (!res.ok) return null
+    const a = await res.json()
+    return a && typeof a === 'object' && a.household ? ({ ...a, can_log: false } as Access) : null
+  }
   if (!auth.startsWith('Bearer ') || !key) return null
   const res = await fetch(`${GHAR_URL}/rest/v1/rpc/leela_access`, {
     method: 'POST',
@@ -336,6 +352,16 @@ Deno.serve(async (req) => {
     const { data: link } = await client.from('ghar_links').select('*').eq('ghar_household', me.household).maybeSingle()
     if (!link) return reply({ error: 'not linked' }, 404)
 
+    if (body.action === 'sleep') {
+      const [{ data: child }, { data: run }] = await Promise.all([
+        client.from('children').select('name').eq('id', link.child_id).maybeSingle(),
+        client.from('events').select('started_at, data').eq('child_id', link.child_id).eq('type', 'sleep')
+          .is('deleted_at', null).is('ended_at', null).not('timer_state', 'is', null)
+          .order('started_at', { ascending: false }).limit(1),
+      ])
+      const r = (run ?? [])[0] as Row | undefined
+      return reply({ name: child?.name ?? 'Baby', asleep: !!r, since: r?.started_at ?? null, room: r?.data?.ghar?.room ?? null })
+    }
     if (body.action === 'status') {
       const days = Math.min(14, Math.max(1, Number(body.days) || 3))
       return reply(await status(client, link, days))
