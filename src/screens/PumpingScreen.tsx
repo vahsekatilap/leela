@@ -442,7 +442,6 @@ function StashCard({ stash, events, tz, now }: { stash: ReturnType<typeof milkSt
     const e = useLeela.getState().events[id]
     if (e) void editEvent(id, { data: { ...e.data, stash: 'freezer' } }, { base: e.updated_at })
   }
-  const empty = !stash.lots.length
   const child = activeChild()
   const [fixing, setFixing] = useState<{ fridge: number; freezer: number } | null>(null)
   const saveCount = async () => {
