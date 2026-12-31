@@ -498,8 +498,8 @@ const TOD_SIGMA = 70 // minutes: how close in clock time an example must be to c
 const RECENT_HALF = 7 // days: last week counts twice as much as the week before
 /** Times awake are learned more slowly, so one odd day doesn't swing the window. */
 const AWAKE_HALF = 14
-/** Sleep lengths: a week, for the same reason (it was 2.5 days). */
-const LENGTH_HALF = 7
+/** Sleep lengths too (it was 2.5 days, then 7: two short mornings in a row pulled a third down). */
+const LENGTH_HALF = 14
 /** How far a predicted bedtime moves towards when recent nights began. */
 const BEDTIME_PULL = 0.3
 
