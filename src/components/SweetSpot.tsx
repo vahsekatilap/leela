@@ -5,7 +5,7 @@ import { saveChildSettings } from '../lib/actions'
 import { disableReminders, enableReminders, localReminder, pushSupport, savedReminder, sendTestReminder, setReminderLead } from '../lib/push'
 import { SUPPORT_TEXT, myAlerts, saveAlerts } from './AlertSettings'
 import { phase, readSettings, type SleepWindow, type SweetSpot, type SweetSpotSettings } from '../lib/sweetspot'
-import { basisText, confidenceText, feedText, fmtRange, minutesText, rangeText, sleepName, spanText } from '../lib/sweetspotText'
+import { againText, basisText, confidenceText, feedText, fmtRange, minutesText, rangeText, sleepName, spanText } from '../lib/sweetspotText'
 import { durationText, fmtTime } from '../lib/time'
 import { useLeela } from '../lib/store'
 import type { Child } from '../lib/types'
@@ -81,10 +81,11 @@ export function SweetSpotCard({
   } else if (spot.status === 'ok' && next) {
     const what = next.kind === 'bedtime' ? 'bedtime' : 'nap'
     eyebrow = next.kind === 'bedtime' ? 'Sweet spot · Bedtime' : `Sweet spot · Next nap`
+    if (next.again) eyebrow = next.kind === 'bedtime' ? 'Sweet spot · Next good time for bed' : 'Sweet spot · Next good time'
     if (ph === 'soon') {
       big = fmtRange(next.start, next.end, tz)
       const wait = next.start - now
-      line = `in ${spanText(wait)}${wait <= 30 * 60_000 ? ', start winding down' : ''}${sure && sure !== 'fairly sure' ? ` · ${sure}` : ''}`
+      line = next.again ? againText(next, name, tz) : `in ${spanText(wait)}${wait <= 30 * 60_000 ? ', start winding down' : ''}${sure && sure !== 'fairly sure' ? ` · ${sure}` : ''}`
     } else if (ph === 'now') {
       big = `Good time for ${what === 'bedtime' ? 'bed' : 'a nap'}`
       line = `Sweet spot until ${fmtTime(next.end, tz)}`
@@ -94,12 +95,12 @@ export function SweetSpotCard({
     }
   } else if (spot.status === 'napping') {
     eyebrow = 'Sweet spot · Napping'
-    big = spot.wakeAround ? `Likely up around ${fmtTime(spot.wakeAround, tz)}` : 'Napping'
-    line = spot.wakeRange ? `Most likely ${fmtRange(spot.wakeRange[0], spot.wakeRange[1], tz)}` : spot.napExpectMin ? `This nap usually lasts about ${minutesText(spot.napExpectMin)}` : null
+    big = spot.wakeSoon ? 'Could wake any time now' : spot.wakeAround ? `Likely up around ${fmtTime(spot.wakeAround, tz)}` : 'Napping'
+    line = spot.wakeSoon && spot.wakeRange ? `Usually up by ${fmtTime(spot.wakeRange[1], tz)}` : spot.wakeRange ? `Most likely ${fmtRange(spot.wakeRange[0], spot.wakeRange[1], tz)}` : spot.napExpectMin ? `This nap usually lasts about ${minutesText(spot.napExpectMin)}` : null
   } else if (spot.status === 'night') {
     eyebrow = 'Sweet spot · Night'
-    big = spot.wakeAround ? `Likely up around ${fmtTime(spot.wakeAround, tz)}` : 'Asleep for the night'
-    const parts = [spot.wakeRange ? `most likely ${fmtRange(spot.wakeRange[0], spot.wakeRange[1], tz)}` : '', spot.asleepSince ? `asleep since ${fmtTime(spot.asleepSince, tz)}` : ''].filter(Boolean).join(' · ')
+    big = spot.wakeSoon ? 'Could wake any time now' : spot.wakeAround ? `Likely up around ${fmtTime(spot.wakeAround, tz)}` : 'Asleep for the night'
+    const parts = [spot.wakeSoon && spot.wakeRange ? `usually up by ${fmtTime(spot.wakeRange[1], tz)}` : spot.wakeRange ? `most likely ${fmtRange(spot.wakeRange[0], spot.wakeRange[1], tz)}` : '', spot.asleepSince ? `asleep since ${fmtTime(spot.asleepSince, tz)}` : ''].filter(Boolean).join(' · ')
     line = parts ? parts[0].toUpperCase() + parts.slice(1) : null
   } else if (spot.status === 'newborn') {
     eyebrow = 'Sweet spot · Newborn guide'
@@ -242,8 +243,8 @@ export function SweetSpotSheet({ open, onClose, spot, child, now, tz }: { open: 
           <PlanRow
             icon={<SunHorizon size={20} weight="fill" />}
             title={spot.status === 'night' ? 'Up for the day' : 'Likely awake'}
-            time={`~${fmtTime(spot.wakeAround, tz)}`}
-            detail={spot.wakeRange ? `most likely ${fmtRange(spot.wakeRange[0], spot.wakeRange[1], tz)}` : undefined}
+            time={spot.wakeSoon ? 'any time now' : `~${fmtTime(spot.wakeAround, tz)}`}
+            detail={spot.wakeSoon && spot.wakeRange ? `usually up by ${fmtTime(spot.wakeRange[1], tz)}` : spot.wakeRange ? `most likely ${fmtRange(spot.wakeRange[0], spot.wakeRange[1], tz)}` : undefined}
           />
         )}
         {plan.map((w, i) => (
@@ -275,13 +276,18 @@ export function SweetSpotSheet({ open, onClose, spot, child, now, tz }: { open: 
         </p>
       )}
 
+      <Guidance spot={spot} name={name} />
+
       <Reminders name={name} />
 
       {/* ------------------------------------------------ how it works */}
       <h3 className="mb-2 text-[15px] font-semibold text-ink-2">How it works</h3>
       <div className="mb-6 space-y-2 text-[15px] leading-relaxed">
         <p>
-          LAPdiary learns {name}’s own rhythm from every sleep and feed logged: how long {name} stays awake at each time of day, how long naps and nights last, when the night usually starts and ends, and when feeds come. Recent days count the most, so when you move bedtime, the forecast follows within a few days.
+          LAPdiary learns {name}’s own rhythm from every sleep and feed logged: how long {name} stays awake at each time of day, how long naps and nights last, when the night usually starts and ends, and when feeds come. The last two weeks count the most, so one odd day doesn’t change much.
+        </p>
+        <p>
+          The window is set when {name} wakes and then stays put. Only if {name} is still up when it ends does LAPdiary give one next good time.
         </p>
         <p>
           Until about five days are logged it starts from what’s typical at {g.label}: awake {rangeText(g.wake[0], g.wake[1])} at a time, {g.naps[0] === g.naps[1] ? napsWord(g.naps[0]) : `${g.naps[0]}–${g.naps[1]} naps`} a day. Everyone in the family sees the same forecast.
@@ -409,6 +415,37 @@ function PlanRow({ icon, title, time, detail, highlight, tone = 'sleep' }: { ico
       </span>
       <span className="num shrink-0 text-[16px] font-semibold">{time}</span>
     </li>
+  )
+}
+
+/** Sleep in 24 hours against what the WHO (or AASM) suggests. A range to lean towards, never a score. */
+function Guidance({ spot, name }: { spot: SweetSpot; name: string }) {
+  const g = spot.sleepGuide
+  if (!g) return null
+  const said = [g.last24Min !== undefined ? `${minutesText(g.last24Min)} in the last 24 hours` : '', g.weekMin !== undefined ? `about ${minutesText(g.weekMin)} a day this week` : ''].filter(Boolean)
+  const earlier = spot.next?.earlierMin
+  return (
+    <section className="mb-6" aria-labelledby="guide-h">
+      <h3 id="guide-h" className="mb-2 text-[15px] font-semibold text-ink-2">
+        Sleep guidance
+      </h3>
+      <div className="space-y-2 rounded-2xl bg-card-2 px-4 py-3 text-[15px] leading-relaxed ring-1 ring-line">
+        <p>
+          {g.by === 'WHO' ? 'The WHO' : 'The American Academy of Sleep Medicine'} suggests{' '}
+          <strong className="font-semibold">
+            {g.hours[0]}–{g.hours[1]} hours
+          </strong>{' '}
+          of sleep a day at {g.ages}, naps included.
+        </p>
+        {said.length > 0 && (
+          <p>
+            {name}: <strong className="font-semibold">{said.join(', ')}</strong>.
+          </p>
+        )}
+        {earlier !== undefined && <p>This window starts {earlier} minutes earlier, to give {name} a little extra rest.</p>}
+        <p className="text-[14px] text-ink-2">Every baby is different, and naps nobody logged aren’t counted. No health body gives times awake, so those come from {name}’s own days.</p>
+      </div>
+    </section>
   )
 }
 

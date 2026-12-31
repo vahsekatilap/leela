@@ -12,7 +12,7 @@
 // (push_sent). A signed-in person can also ask for a test notification on their own phones
 // (action "test"). Deploy with verify_jwt = false: this function checks the secret or the user.
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { sweetSpot } from './sweetspot.js'
+import { HISTORY_NEEDED, sweetSpot } from './sweetspot.js'
 import { clockText, dayCounts, readStashCount, stashExpiring, stashText, localDay, localMidnight, localMinute, medicinesDue, pumpDue, expectedMl, hoursText, routineNudges, feedNudge, fridgePastNudge, nappyNudge, pumpLongGapNudge, pumpNudge, vitaminsNudge, vitaminsLeft, weekText, readAlerts, summaryText, vaccinePlan, vaccineReminder } from './alerts.js'
 import { sendPush, type Vapid } from './webpush.ts'
 
@@ -119,7 +119,8 @@ async function remind(admin: Db, vapid: Vapid) {
   const want = (sub: Sub) => wants.get(sub.user_id) ?? readAlerts({})
 
   const kidIds = kids.map((k: { id: string }) => k.id)
-  const since = new Date(now - 16 * DAY).toISOString()
+  // As many days as the app learns from, so the reminder and the app say the same time.
+  const since = new Date(now - HISTORY_NEEDED * DAY).toISOString()
   const sleeps: Record<string, unknown>[] = []
   for (let from = 0; ; from += 1000) {
     const { data } = await admin
@@ -336,7 +337,17 @@ async function others(admin: Db, vapid: Vapid, now: number, subs: Sub[], member:
       if (!wk.some((e) => e.type === 'sleep' && e.timer_state)) {
         const gentle = minute >= 8 * 60 && minute < 21 * 60 + 30 ? routineNudges(wk as never, kid.id, kid.name, now, tz, today) : []
         const important: typeof gentle = []
-        const spot = sweetSpot(wk as never, kid as never, fam as never, now)
+        // The same days of sleeps and feeds as the app learns from, so both say the same time.
+        const { data: month } = await admin
+          .from('events')
+          .select('id, family_id, child_id, type, started_at, ended_at, timer_state, data, deleted_at')
+          .eq('child_id', kid.id)
+          .in('type', ['sleep', 'nursing', 'bottle'])
+          .is('deleted_at', null)
+          .gte('started_at', new Date(now - HISTORY_NEEDED * DAY).toISOString())
+          .order('started_at', { ascending: false })
+          .limit(1000)
+        const spot = sweetSpot((month ?? wk) as never, kid as never, fam as never, now)
         if (spot.feed && (spot.status === 'ok' || spot.status === 'newborn')) {
           const f = feedNudge(spot.feed as never, spot.ageDays, kid.name, wk as never, kid.id, now, tz)
           if (f?.important) important.push(f)

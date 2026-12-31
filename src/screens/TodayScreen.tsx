@@ -90,7 +90,9 @@ export function TodayScreen() {
   const ringLine =
     state.asleep && state.since
       ? spot.wakeAround && (spot.status === 'napping' || spot.status === 'night')
-        ? `likely up ~${fmtTime(spot.wakeAround, tz)}`
+        ? spot.wakeSoon
+          ? 'could wake any time'
+          : `likely up ~${fmtTime(spot.wakeAround, tz)}`
         : `since ${fmtTime(state.since, tz)}`
       : spot.status === 'ok' && next?.resettle
         ? 'Back to sleep when ready'

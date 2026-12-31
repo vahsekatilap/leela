@@ -27,7 +27,7 @@
 //      just saved in its own database, and this function asks Ghar (ghar_vouch) whether it did.
 //      Such a caller may only see, never log.
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { sweetSpot } from './sweetspot.js'
+import { HISTORY_NEEDED, sweetSpot } from './sweetspot.js'
 import { feedNudge, localMidnight, milkStash, nappyNudge, readStashCount, routineNudges, vitaminsLeft } from './alerts.js'
 
 const GHAR_URL = 'https://sfjzdkajewcrcqzbpyou.supabase.co'
@@ -155,7 +155,7 @@ async function status(client: Row, link: Row, days: number) {
     client.from('children').select('*').eq('id', link.child_id).single(),
     client.from('families').select('timezone, night_start, night_end').eq('id', link.family_id).single(),
   ])
-  // Sweet spot learns from about a week; the list shows [days].
+  // Nudges look at the last week; the list shows [days].
   const since = new Date(now - Math.max(days, 8) * DAY).toISOString()
   const { data: events } = await client
     .from('events')
@@ -179,7 +179,17 @@ async function status(client: Row, link: Row, days: number) {
   const lastNappy = mine.find((e) => e.type === 'diaper')
   let ss: Row | null = null
   try {
-    ss = sweetSpot(mine as never, child as never, family as never, now) as Row
+    // The same days of sleeps and feeds as LAPdiary learns from, so both say the same time.
+    const { data: month } = await client
+      .from('events')
+      .select('id, type, started_at, ended_at, timer_state, deleted_at, data, child_id')
+      .eq('child_id', link.child_id)
+      .in('type', ['sleep', 'nursing', 'bottle'])
+      .is('deleted_at', null)
+      .gte('started_at', new Date(now - HISTORY_NEEDED * DAY).toISOString())
+      .order('started_at', { ascending: false })
+      .limit(1000)
+    ss = sweetSpot((month ?? mine) as never, child as never, family as never, now) as Row
   } catch (err) {
     console.error('sweet spot', err)
   }

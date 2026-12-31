@@ -5,9 +5,10 @@
 // - Every gap between two logged sleeps is an example: when the baby woke (time of day), how long
 //   the sleep before it was, and how long they then stayed awake. To predict, examples are weighed
 //   by how close they are in time of day, how similar the sleep before was (a short nap means a
-//   shorter time awake) and how recent they are (yesterday counts far more than last week, so a
-//   change in routine is followed within two or three days). The weighted spread of those examples
-//   gives the window: the middle half of what the baby actually did.
+//   shorter time awake) and how recent they are (the last two weeks count most, so one odd day
+//   doesn't swing it; a moved bedtime is still followed within a few nights, see the baby's own
+//   night). The weighted spread of those examples gives the window: the middle half of what the
+//   baby actually did.
 // - Sleep lengths are learned the same way from when a sleep starts: a 2 am sleep may last nine
 //   hours, a 6 pm one forty minutes. While asleep, only examples that lasted at least as long as
 //   this sleep so far count, so the wake-up estimate sharpens as the sleep goes on.
@@ -15,6 +16,14 @@
 //   someone else's schedule. A bedtime set by the family pulls the night towards it.
 // - Feeds know about sleep: if the baby rarely feeds during this kind of sleep, the next feed is
 //   expected when they wake, not in the middle of it.
+// - It holds still (rebuilt 31 Dec 2026). Everything is worked out from what was known when the baby
+//   woke (or fell asleep) and then stays put. Until then every passing minute dropped the shorter
+//   examples and pushed the window later, which looked random. Only when a window has passed with
+//   the baby still awake is one next window given (`again`), learned from the days the baby was
+//   still awake by then; the same for a sleep that outlasts its estimate.
+// - It leans towards published guidance (WHO, AASM) on sleep in 24 hours: when the baby has slept
+//   less than that range, the next window comes a little earlier. No health body publishes times
+//   awake, so those come from the baby's own logs (and an age chart while little is logged).
 // - It checks itself: each new sleep in the last two weeks is predicted again from what was
 //   known just before it, and how often the window was right is shown to the family.
 // With little logged, everything leans on what's typical for the baby's age. Pure, with no
@@ -83,6 +92,31 @@ export function guideFor(days: number): AgeGuide {
   return AGE_GUIDE.find((g) => days < g.until) ?? AGE_GUIDE[AGE_GUIDE.length - 1]
 }
 
+// ---------------------------------------------------------------------------- published guidance
+export interface SleepGuidance {
+  /** Upper bound of the band, in days of age. */
+  until: number
+  ages: string
+  /** Hours of sleep in 24 hours, naps included. */
+  hours: [number, number]
+  by: 'WHO' | 'AASM'
+}
+// WHO guidelines on physical activity, sedentary behaviour and sleep for children under 5 (2019);
+// from 5 years the American Academy of Sleep Medicine's consensus (2016), which gives the same
+// 12–16 hours as WHO at 4–12 months and is endorsed by the American Academy of Pediatrics.
+export const SLEEP_GUIDANCE: SleepGuidance[] = [
+  { until: 122, ages: '0–3 months', hours: [14, 17], by: 'WHO' },
+  { until: 365, ages: '4–11 months', hours: [12, 16], by: 'WHO' },
+  { until: 1096, ages: '1–2 years', hours: [11, 14], by: 'WHO' },
+  { until: 1826, ages: '3–4 years', hours: [10, 13], by: 'WHO' },
+  { until: Infinity, ages: '5–12 years', hours: [9, 12], by: 'AASM' },
+]
+export const guidanceFor = (days: number): SleepGuidance => SLEEP_GUIDANCE.find((g) => days < g.until) ?? SLEEP_GUIDANCE[SLEEP_GUIDANCE.length - 1]
+/** Minutes earlier for each hour of sleep short of the guidance, and the most it moves a window.
+ *  On Leela's logs (Oct–Dec 2026) this matched what she did: under 11 hours, asleep ~20 min sooner. */
+const EARLIER_PER_HOUR = 10
+const EARLIER_MAX = 20
+
 // ---------------------------------------------------------------------------- settings
 /** Shared by the family, saved on the baby (children.settings.sweetspot). */
 export interface SweetSpotSettings {
@@ -130,6 +164,10 @@ export interface SleepWindow {
   short?: boolean
   /** Awake in the night: this is going back to sleep. */
   resettle?: boolean
+  /** The baby stayed up past an earlier window: this is the next one, and that was the first. */
+  again?: { start: number; end: number }
+  /** Minutes this window was moved earlier because of little sleep in the last 24 hours. */
+  earlierMin?: number
   /** How sure: 'low' when this baby's times at this hour vary a lot (or little is logged). */
   confidence?: 'high' | 'medium' | 'low'
 }
@@ -178,7 +216,7 @@ export interface Accuracy {
   within30: number
   /** Typical miss, in minutes. */
   missMin: number
-  /** Typical miss of the wake-up time, in minutes (from 15 minutes into each sleep). */
+  /** Typical miss of the wake-up time, in minutes (as estimated when each sleep began). */
   wakeMissMin?: number
 }
 
@@ -197,6 +235,8 @@ export interface SweetSpot {
   wakeAround?: number
   /** Likely range of the wake-up while asleep. */
   wakeRange?: [number, number]
+  /** Asleep past the likely time (still within the range): could wake any time now. */
+  wakeSoon?: boolean
   awakeSince?: number
   asleepSince?: number
   /** While asleep: how long this sleep is expected to last, in minutes. */
@@ -215,6 +255,8 @@ export interface SweetSpot {
   settings: SweetSpotSettings
   feed?: FeedForecast
   accuracy?: Accuracy
+  /** Sleep against published guidance; the minutes are missing when sleeps don't look fully logged. */
+  sleepGuide?: SleepGuidance & { last24Min?: number; weekMin?: number }
 }
 
 export function phase(w: Pick<SleepWindow, 'start' | 'end'>, now: number): 'soon' | 'now' | 'late' {
@@ -337,9 +379,12 @@ interface Stretch {
 }
 
 const LOOKBACK = 28 * DAY
+/** Days of sleeps and feeds to load anywhere this runs (phones, reminders, Ghar), so all agree. */
+export const HISTORY_NEEDED = 30
 
-function sleepsOf(events: LeelaEvent[], childId: string, now: number): Sleep[] {
-  const since = now - LOOKBACK
+/** Every logged sleep, oldest first. */
+function loggedSleeps(events: LeelaEvent[], childId: string, now: number): Sleep[] {
+  const since = now - HISTORY_NEEDED * DAY
   const list: Sleep[] = []
   for (const e of events) {
     if (e.deleted_at || e.type !== 'sleep' || e.child_id !== childId) continue
@@ -349,7 +394,25 @@ function sleepsOf(events: LeelaEvent[], childId: string, now: number): Sleep[] {
     if (end !== null && end <= start) continue
     list.push({ start, end: end === null ? null : Math.min(end, now) })
   }
-  list.sort((a, b) => a.start - b.start)
+  return list.sort((a, b) => a.start - b.start)
+}
+
+/** Minutes asleep between two moments (overlapping entries count once). */
+function asleepMin(logged: Sleep[], from: number, to: number): number {
+  let total = 0
+  let upTo = from
+  for (const s of logged) {
+    const a = Math.max(s.start, upTo)
+    const b = Math.min(s.end ?? to, to)
+    if (b > a) {
+      total += b - a
+      upTo = b
+    }
+  }
+  return total / MIN
+}
+
+function sleepsOf(list: Sleep[]): Sleep[] {
   // A sleep that resumes within 20 minutes (a quick resettle) is one sleep.
   const merged: Sleep[] = []
   for (const s of list) {
@@ -429,11 +492,14 @@ interface Dist {
   n: number
 }
 
-// Tuned on a real baby's six weeks of logs (each sleep predicted from only what came before it).
-const TOD_SIGMA = 50 // minutes: examples within the hour count most (tuned on real logs, Nov 2026)
+// Tuned on a real baby's three months of logs, Oct–Dec 2026 (each sleep predicted from only what
+// came before it). About 30 other methods, machine learning included, did no better at waking.
+const TOD_SIGMA = 70 // minutes: how close in clock time an example must be to count well
 const RECENT_HALF = 7 // days: last week counts twice as much as the week before
-/** How much an example's clock time counts as well as its length (babies drift to the same times). */
-const CLOCK_PULL = 0.5
+/** Times awake are learned more slowly, so one odd day doesn't swing the window. */
+const AWAKE_HALF = 14
+/** Sleep lengths: a week, for the same reason (it was 2.5 days). */
+const LENGTH_HALF = 7
 /** How far a predicted bedtime moves towards when recent nights began. */
 const BEDTIME_PULL = 0.3
 
@@ -447,9 +513,8 @@ function awakeModel(gaps: Gap[], woke: number, prev: number, elapsed: number, cu
   for (const g of gaps) {
     if (g.at + g.v * MIN > cutoff) continue
     if (g.v <= elapsed) continue
-    const w = gauss(circ(g.tod, t), TOD_SIGMA) * gauss(Math.log(Math.max(5, g.prev) / Math.max(5, prev)), 1.2) * halfLife((cutoff - g.at) / DAY, RECENT_HALF)
-    // Half by how long they stayed awake, half by the clock time they fell asleep.
-    if (w > 0.002) xs.push({ v: Math.max(elapsed + 1, g.v + CLOCK_PULL * circ(g.tod, t)), w })
+    const w = gauss(circ(g.tod, t), TOD_SIGMA) * gauss(Math.log(Math.max(5, g.prev) / Math.max(5, prev)), 1.2) * halfLife((cutoff - g.at) / DAY, AWAKE_HALF)
+    if (w > 0.002) xs.push({ v: g.v, w })
   }
   const n = effective(xs)
   // What's typical for the age, as a fallback and a gentle pull while examples are few.
@@ -468,7 +533,7 @@ function sleepModel(stretches: Stretch[], start: number, elapsed: number, cutoff
   for (const s of stretches) {
     if (s.at + s.v * MIN > cutoff) continue
     if (s.v <= elapsed) continue
-    const w = gauss(circ(s.tod, t), 60) * halfLife((cutoff - s.at) / DAY, 2.5)
+    const w = gauss(circ(s.tod, t), 60) * halfLife((cutoff - s.at) / DAY, LENGTH_HALF)
     if (w > 0.002) xs.push({ v: s.v, w })
   }
   const n = effective(xs)
@@ -519,6 +584,20 @@ interface Ctx {
   cutoff: number
   /** When the last night ended, if known. */
   lastNightEnd: number | null
+  /** Every logged sleep, for the total over 24 hours. */
+  logged: Sleep[]
+  guidance: SleepGuidance
+}
+
+/** Whether a day's total looks like a fully logged day rather than one with sleeps left out. */
+const looksLogged = (min: number, g: SleepGuidance) => min >= g.hours[0] * 60 * 0.65
+
+/** Minutes the window after waking at `woke` comes earlier: little sleep in the 24 hours before. */
+function earlierBy(c: Ctx, woke: number): number {
+  const slept = asleepMin(c.logged, woke - DAY, woke)
+  const short = c.guidance.hours[0] * 60 - slept
+  if (short <= 0 || !looksLogged(slept, c.guidance)) return 0
+  return Math.min(EARLIER_MAX, (short / 60) * EARLIER_PER_HOUR)
 }
 
 /**
@@ -536,7 +615,7 @@ function nightDue(c: Ctx, start: number): boolean {
 }
 
 /** The window for the next sleep after waking at `woke` (from a sleep of `prev` minutes). */
-function nextWindow(c: Ctx, woke: number, prev: number, elapsed: number, afterNight: boolean): { start: number; end: number; center: number; n: number; spread: number } {
+function nextWindow(c: Ctx, woke: number, prev: number, elapsed: number, afterNight: boolean, earlier = 0): { start: number; end: number; center: number; n: number; spread: number } {
   const adj = c.settings.adjust ?? 0
   if (c.settings.custom) {
     const m = (afterNight ? c.settings.custom.first : c.settings.custom.middle) + adj
@@ -545,9 +624,9 @@ function nextWindow(c: Ctx, woke: number, prev: number, elapsed: number, afterNi
   }
   const d = awakeModel(c.gaps, woke, prev, elapsed, c.cutoff, c.tz, c.guide)
   // A window narrow enough to plan with, wide enough to be honest.
-  let lo = d.lo + adj
-  let hi = d.hi + adj
-  const mid = d.mid + adj
+  const mid = Math.max(d.mid + adj - earlier, Math.min(d.mid, 20))
+  let lo = d.lo + adj - earlier
+  let hi = Math.max(d.hi + adj - earlier, mid + 5)
   const spread = hi - lo
   if (hi - lo < 20) {
     lo = mid - 10
@@ -572,7 +651,10 @@ function plan(c: Ctx, woke: number, prev: number, elapsed: number, afterNight: b
   let napNo = napsDone
   const target = c.settings.bedtime ? toMin(c.settings.bedtime) : null
   for (let step = 0; step < 8 && t < woke + 30 * H; step++) {
-    const w = nextWindow(c, t, p, step === 0 ? elapsed : 0, after)
+    // Little sleep in the last 24 hours brings the coming window earlier (not going back to sleep in
+    // the night, nor a window already past).
+    const earlier = step === 0 && elapsed === 0 && !resettle ? earlierBy(c, woke) : 0
+    const w = nextWindow(c, t, p, step === 0 ? elapsed : 0, after, earlier)
     let len = sleepModel(c.stretches, w.center, 0, c.cutoff, c.tz, c.guide, c.night).mid
     let night = isNightSleep(w.center, len, c.night, c.tz, c.guide)
     if (step === 0 && resettle) {
@@ -621,6 +703,12 @@ function plan(c: Ctx, woke: number, prev: number, elapsed: number, afterNight: b
         end += move
       }
     }
+    if (step === 0 && elapsed > 0) {
+      // Already awake this long: the next window can't start before then.
+      start = Math.max(start, woke + elapsed * MIN)
+      end = Math.max(end, start + 20 * MIN)
+      center = clamp(center, start, end)
+    }
     const item: SleepWindow = {
       kind: night ? 'bedtime' : 'nap',
       start: round5(start),
@@ -631,6 +719,7 @@ function plan(c: Ctx, woke: number, prev: number, elapsed: number, afterNight: b
     if (!night) item.napNumber = ++napNo
     if (!night && len <= 35 && target !== null) item.short = true
     if (step === 0 && resettle) item.resettle = true
+    if (earlier >= 5 && !c.settings.custom && !(night && target !== null)) item.earlierMin = Math.round(earlier / 5) * 5
     if (step === 0) item.confidence = w.n < 2 ? 'low' : w.spread > 120 ? 'low' : w.spread > 70 ? 'medium' : 'high'
     items.push(item)
     if (night) break
@@ -639,6 +728,38 @@ function plan(c: Ctx, woke: number, prev: number, elapsed: number, afterNight: b
     after = false
   }
   return items
+}
+
+/** At most this many windows after the first; then it's simply "whenever ready". */
+const MORE_WINDOWS = 2
+
+/**
+ * The plan as it stands at `now`: worked out as if the baby had just woken, so it's the same at
+ * every minute. Only when a window has ended with the baby still awake is the next one worked out,
+ * as at that moment, and that one then stays put too.
+ */
+function steadyPlan(c: Ctx, now: number, woke: number, prev: number, afterNight: boolean, napsDone: number, resettle: boolean): SleepWindow[] {
+  let items = plan(c, woke, prev, 0, afterNight, napsDone, resettle)
+  const first = items[0]
+  for (let k = 0; k < MORE_WINDOWS && now > items[0].end; k++) {
+    const more = plan(c, woke, prev, (items[0].end - woke) / MIN, afterNight, napsDone, resettle)
+    // A window set by the family doesn't move.
+    if (more[0].end <= items[0].end) break
+    more[0].again = { start: first.start, end: first.end }
+    items = more
+  }
+  return items
+}
+
+/** An estimate made when the sleep began, made again only when the sleep has outlasted it. */
+function steadyLength(elapsed: number, model: (elapsed: number) => Dist): Dist {
+  let from = 0
+  let d = model(0)
+  for (let k = 0; k < 20 && elapsed > d.hi; k++) {
+    from = Math.max(d.hi, from + 10)
+    d = model(from)
+  }
+  return d
 }
 
 /** How well the model has done lately: every sleep of the last two weeks, predicted again from what was known just before. */
@@ -651,8 +772,8 @@ function selfCheck(c: Ctx, now: number): Accuracy | undefined {
     if (g.at < now - 14 * DAY) continue
     const onset = g.at + g.v * MIN
     if (onset > now) continue
-    const cc = { ...c, cutoff: g.at + 5 * MIN }
-    const w = nextWindow(cc, g.at, g.prev, 0, g.afterNight)
+    const cc = { ...c, cutoff: g.at }
+    const w = nextWindow(cc, g.at, g.prev, 0, g.afterNight, earlierBy(c, g.at))
     checked++
     if (onset >= round5(w.start) && onset <= round5(w.end)) inWindow++
     const miss = Math.abs(onset - w.center) / MIN
@@ -662,10 +783,10 @@ function selfCheck(c: Ctx, now: number): Accuracy | undefined {
   if (checked < 5) return undefined
   const wakeMisses: number[] = []
   for (const s of c.stretches) {
-    if (s.at < now - 14 * DAY || s.v < 25) continue
+    if (s.at < now - 14 * DAY) continue
     const end = s.at + s.v * MIN
     if (end > now) continue
-    const d = sleepModel(c.stretches, s.at, 15, s.at + 15 * MIN, c.tz, c.guide, c.night)
+    const d = sleepModel(c.stretches, s.at, 0, s.at, c.tz, c.guide, c.night)
     wakeMisses.push(Math.abs(s.v - d.mid))
   }
   const med = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
@@ -712,13 +833,20 @@ export function sweetSpot(events: LeelaEvent[], child: Child, fam: Fam, now: num
   const tz = fam.timezone
   const settings = readSettings(child.settings)
   const ageDays = ageInDays(child, now)
-  const guide = guideFor(Math.max(0, ageDays ?? 400))
-  const sleeps = sleepsOf(events, child.id, now)
-  const night = findNight(sleeps, now, fam, guide, settings.bedtime)
+  const logged = loggedSleeps(events, child.id, now)
+  const all = sleepsOf(logged)
+  const running = all.length && all[all.length - 1].end === null ? all[all.length - 1] : undefined
+  // The moment the baby fell asleep or woke: everything is learned from before it, so the forecast
+  // is the same at every minute until the baby next falls asleep or wakes.
+  const anchor = running ? running.start : (all[all.length - 1]?.end ?? now)
+  const sleeps = all.filter((s) => s.start >= anchor - LOOKBACK)
+  const anchorAge = Math.max(0, ageInDays(child, anchor) ?? 400)
+  const guide = guideFor(anchorAge)
+  const guidance = guidanceFor(anchorAge)
+  const night = findNight(sleeps, anchor, fam, guide, settings.bedtime)
   const { gaps, stretches } = history(sleeps, night, tz, guide)
-  const c: Ctx = { tz, guide, night, gaps, stretches, settings, cutoff: now, lastNightEnd: null }
+  const c: Ctx = { tz, guide, night, gaps, stretches, settings, cutoff: anchor, lastNightEnd: null, logged, guidance }
 
-  const running = sleeps.length && sleeps[sleeps.length - 1].end === null ? sleeps[sleeps.length - 1] : undefined
   const done = sleeps.filter((s) => s.end !== null)
   const lastDone = done[done.length - 1]
   // Naps since the last night.
@@ -729,7 +857,7 @@ export function sweetSpot(events: LeelaEvent[], child: Child, fam: Fam, now: num
       break
     }
   }
-  const napsSince = lastNightIdx >= 0 ? done.slice(lastNightIdx + 1) : done.filter((s) => s.start > now - 14 * H)
+  const napsSince = lastNightIdx >= 0 ? done.slice(lastNightIdx + 1) : done.filter((s) => s.start > anchor - 14 * H)
   c.lastNightEnd = lastNightIdx >= 0 ? done[lastNightIdx].end : null
   const daySleepMs = napsSince.reduce((t, s) => t + (s.end! - s.start), 0) + (running && !isNightSleep(running.start, (now - running.start) / MIN, night, tz, guide) ? now - running.start : 0)
 
@@ -740,6 +868,19 @@ export function sweetSpot(events: LeelaEvent[], child: Child, fam: Fam, now: num
   const windows = settings.custom
     ? { ...settings.custom }
     : { first: pattern.first ?? guide.wake[0], middle: pattern.middle ?? avgWake, last: pattern.last ?? guide.wake[1] }
+
+  // Sleep against the guidance, only from days that look fully logged.
+  const last24Min = asleepMin(logged, now - DAY, now)
+  const week: number[] = []
+  for (let k = 0; k < 7; k++) {
+    const m = asleepMin(logged, now - (k + 1) * DAY, now - k * DAY)
+    if (looksLogged(m, guidance)) week.push(m)
+  }
+  const sleepGuide: SweetSpot['sleepGuide'] = {
+    ...guidance,
+    last24Min: looksLogged(last24Min, guidance) ? Math.round(last24Min) : undefined,
+    weekMin: week.length >= 5 ? Math.round(week.reduce((n, m) => n + m, 0) / week.length) : undefined,
+  }
 
   const base: SweetSpot = {
     status: 'needs-sleep',
@@ -754,6 +895,7 @@ export function sweetSpot(events: LeelaEvent[], child: Child, fam: Fam, now: num
     basis,
     settings,
     accuracy: own ? selfCheck(c, now) : undefined,
+    sleepGuide: ageDays === null ? undefined : sleepGuide,
   }
   if (ageDays === null) return { ...base, status: 'needs-birthday' }
 
@@ -769,22 +911,27 @@ export function sweetSpot(events: LeelaEvent[], child: Child, fam: Fam, now: num
 
   if (running) {
     const elapsed = (now - running.start) / MIN
-    const whole = sleepModel(stretches, running.start, 0, now, tz, guide, night)
+    const whole = sleepModel(stretches, running.start, 0, anchor, tz, guide, night)
     const isNight =
       elapsed >= 240 ||
       (elapsed >= 150 && Math.abs(circ(tod(running.start, tz), night.onset)) <= 240) ||
       isNightSleep(running.start, whole.mid, night, tz, guide) ||
       nightDue(c, running.start)
-    const d = isNight ? nightModel(stretches, running.start, elapsed, now, night, tz) : sleepModel(stretches, running.start, elapsed, now, tz, guide, night)
+    const d = steadyLength(elapsed, (e) => (isNight ? nightModel(stretches, running.start, e, anchor, night, tz) : sleepModel(stretches, running.start, e, anchor, tz, guide, night)))
+    const wakeSoon = elapsed >= d.mid
+    // Never in the past, for whoever only shows this one time.
     const wakeAround = round5(Math.max(running.start + d.mid * MIN, now + 5 * MIN))
-    const wakeRange: [number, number] = [round5(Math.max(running.start + d.lo * MIN, now)), round5(Math.max(running.start + d.hi * MIN, now + 10 * MIN))]
-    const later = plan(c, wakeAround, Math.max(elapsed, d.mid), 0, isNight, isNight ? 0 : napsSince.length, false)
+    const wakeRange: [number, number] = [round5(running.start + d.lo * MIN), round5(Math.max(running.start + d.hi * MIN, now + 5 * MIN))]
+    // What follows is planned from the likely wake-up, then from the end of the range once that's past.
+    const upMin = wakeSoon ? d.hi : d.mid
+    const later = plan(c, round5(running.start + upMin * MIN), upMin, 0, isNight, isNight ? 0 : napsSince.length, false)
     const spot: SweetSpot = {
       ...base,
       status: isNight ? 'night' : 'napping',
       asleepSince: running.start,
       wakeAround,
       wakeRange,
+      ...(wakeSoon ? { wakeSoon } : {}),
       napExpectMin: Math.round(d.mid),
       later: isNight ? later.slice(0, 1) : later,
       napsToday: isNight ? 0 : napsSince.length,
@@ -800,7 +947,7 @@ export function sweetSpot(events: LeelaEvent[], child: Child, fam: Fam, now: num
   // Awake well before the night's usual end: a night waking, so the next sleep is back to bed.
   const intoNight = mod1440(tod(woke, tz) - night.onset)
   const resettle = afterNight && night.learned && intoNight < night.length - 120 && prevLen < night.length * 0.6
-  const items = plan(c, woke, prevLen, (now - woke) / MIN, afterNight && !resettle, afterNight ? 0 : napsSince.length, resettle)
+  const items = steadyPlan(c, now, woke, prevLen, afterNight && !resettle, afterNight ? 0 : napsSince.length, resettle)
   const bedtime = items.find((w) => w.kind === 'bedtime')
   const spot: SweetSpot = {
     ...base,

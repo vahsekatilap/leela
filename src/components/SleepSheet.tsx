@@ -4,7 +4,7 @@ import { useNow } from '../hooks/useNow'
 import { deleteEvent, startTimer, stopTimer } from '../lib/actions'
 import { loggedBy, useLeela } from '../lib/store'
 import { phase, type SweetSpot } from '../lib/sweetspot'
-import { fmtRange, spanText } from '../lib/sweetspotText'
+import { againText, fmtRange, spanText } from '../lib/sweetspotText'
 import { clockText, fmtTime } from '../lib/time'
 import type { Child, LeelaEvent } from '../lib/types'
 import { Sheet } from './Sheet'
@@ -82,6 +82,7 @@ export function SleepSheet({
   const next = spot.next
   const hint = (() => {
     if (running) {
+      if ((spot.status === 'napping' || spot.status === 'night') && spot.wakeSoon && spot.wakeRange) return `${name} could wake any time now, usually by ${fmtTime(spot.wakeRange[1], tz)}.`
       if (spot.status === 'napping' && spot.wakeAround) return `${name} will likely wake around ${fmtTime(spot.wakeAround, tz)}, going by ${name}’s naps at this time of day.`
       if (spot.status === 'night' && spot.wakeAround) return `${name} will likely be up for the day around ${fmtTime(spot.wakeAround, tz)}.`
       return null
@@ -90,6 +91,7 @@ export function SleepSheet({
     if (spot.status === 'ok' && next) {
       const what = next.kind === 'bedtime' ? 'bedtime' : `nap ${next.napNumber}`
       const ph = phase(next, now)
+      if (ph === 'soon' && next.again) return `Next good time for ${what}: ${fmtRange(next.start, next.end, tz)}. ${againText(next, name, tz)}`
       if (ph === 'soon') return `Sweet spot for ${what}: ${fmtRange(next.start, next.end, tz)}, in ${spanText(next.start - now)}.`
       if (ph === 'now') return `${name} is in the sweet spot for ${what} now, until ${fmtTime(next.end, tz)}.`
       return `A little past the sweet spot for ${what} (${fmtRange(next.start, next.end, tz)}).`

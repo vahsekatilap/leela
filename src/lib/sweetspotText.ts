@@ -32,12 +32,12 @@ export const minutesText = (m: number) => durationText(Math.round(m) * 60_000)
 /** One line describing what Sweet spot is based on. */
 export function basisText(spot: SweetSpot, name: string): string {
   if (spot.basis === 'custom') return 'Using your own wake windows'
-  if (spot.basis === 'logs') {
-    const days = Math.min(14, spot.pattern.days)
-    return `Learned from ${name}’s last ${days} ${days === 1 ? 'day' : 'days'}`
-  }
+  if (spot.basis === 'logs') return `From ${name}’s own sleep, with ${spot.sleepGuide?.by ?? 'WHO'} guidance`
   return `Based on what’s typical at ${spot.guide.label} until more is logged`
 }
+
+/** For a second window in the same stretch awake: what happened to the first, and that sooner is fine. */
+export const againText = (w: SleepWindow, name: string, tz: string) => (w.again ? `Still up after ${fmtRange(w.again.start, w.again.end, tz)}. Sooner is fine if ${name} looks sleepy.` : '')
 
 /** The next feed in words: "Feed when she wakes, ~10:40 AM" or "Next feed ~4:10 PM". */
 export function feedText(feed: FeedForecast, now: number, tz: string): { main: string; detail: string } {

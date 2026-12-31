@@ -1,6 +1,6 @@
 // Run with: npx tsx tests/sweetspot.test.ts
 import assert from 'node:assert/strict'
-import { feedForecast, phase, sweetSpot } from '../src/lib/sweetspot'
+import { HISTORY_NEEDED, feedForecast, phase, sweetSpot } from '../src/lib/sweetspot'
 import type { Child, LeelaEvent } from '../src/lib/types'
 
 const TZ = 'Asia/Kolkata'
@@ -264,6 +264,77 @@ function lateBaby(moved: number): LeelaEvent[] {
   assert.ok(s.accuracy && s.accuracy.checked >= 20, `checked ${s.accuracy?.checked}`)
   assert.ok(s.accuracy!.within30 >= s.accuracy!.checked * 0.8, `within half an hour ${s.accuracy!.within30} of ${s.accuracy!.checked}`)
   assert.equal(s.next?.confidence, 'high')
+}
+
+/** A baby whose times awake vary a lot, as real ones do. */
+function unevenBaby(days: number): LeelaEvent[] {
+  const out: LeelaEvent[] = []
+  for (let d = -days; d <= -1; d++) {
+    const k = ((d % 5) + 5) % 5
+    const late = [0, 50, 15, 95, 30][k]
+    out.push(sleep(at(d, '00:30'), at(d, '08:00')))
+    out.push(sleep(at(d, '10:00') + late * MIN, at(d, '11:30') + late * MIN))
+    out.push(sleep(at(d, '14:30') + late * MIN, at(d, '15:30') + late * MIN))
+    out.push(sleep(at(d, '18:30') + late * MIN, at(d, '19:20') + late * MIN))
+  }
+  out.push(sleep(at(0, '00:30'), at(0, '08:00')))
+  return out
+}
+const FIVE_MONTHS = baby('2026-06-01')
+
+// 22. The window is set on waking and stays put; past it, one next window, which stays put too.
+{
+  const events = [...unevenBaby(20), sleep(at(0, '10:10'), at(0, '11:40'))]
+  const seen: string[] = []
+  const ends: number[] = []
+  for (let t = at(0, '11:41'); t <= at(0, '20:00'); t += 7 * MIN) {
+    const n = sweetSpot(events, FIVE_MONTHS, fam, t).next!
+    const key = `${n.start}-${n.end}`
+    if (seen[seen.length - 1] !== key) {
+      if (ends.length) {
+        assert.ok(t > ends[ends.length - 1], `moved at ${clock(t)}, before its end`)
+        assert.ok(n.start >= ends[ends.length - 1], 'the next window starts after the one before')
+        assert.ok(n.again, 'and says an earlier one has passed')
+      }
+      seen.push(key)
+      ends.push(n.end)
+    }
+  }
+  assert.ok(seen.length >= 2 && seen.length <= 3, `${seen.length} windows`)
+}
+
+// 23. Asleep: the likely wake-up stays put too until it has passed.
+{
+  const events = [...unevenBaby(20), sleep(at(0, '10:10'), null)]
+  const a = sweetSpot(events, FIVE_MONTHS, fam, at(0, '10:15'))
+  const b = sweetSpot(events, FIVE_MONTHS, fam, at(0, '11:00'))
+  assert.equal(a.wakeAround, b.wakeAround)
+  assert.deepEqual(a.wakeRange, b.wakeRange)
+  assert.equal(a.later[0].center, b.later[0].center)
+  assert.ok(!a.wakeSoon)
+}
+
+// 24. Phones, reminders and Ghar agree: more history than needed changes nothing.
+{
+  const long = [...unevenBaby(60), sleep(at(0, '10:10'), at(0, '11:40'))]
+  const short = long.filter((e) => Date.parse(e.started_at) >= at(0, '12:00') - HISTORY_NEEDED * 86_400_000)
+  assert.ok(short.length < long.length)
+  assert.deepEqual(sweetSpot(long, FIVE_MONTHS, fam, at(0, '12:00')).next, sweetSpot(short, FIVE_MONTHS, fam, at(0, '12:00')).next)
+}
+
+// 25. WHO guidance: 12–16 hours at 4–11 months; a day short of it brings the window a little earlier,
+// a day with sleeps clearly not logged doesn't.
+{
+  const usual = [...unevenBaby(20), sleep(at(0, '10:10'), at(0, '11:40'))]
+  const s = sweetSpot(usual, FIVE_MONTHS, fam, at(0, '11:45'))
+  assert.deepEqual([s.sleepGuide?.hours, s.sleepGuide?.by, s.sleepGuide?.ages], [[12, 16], 'WHO', '4–11 months'])
+  // About 11 hours a day here.
+  assert.ok(s.sleepGuide!.last24Min! > 9 * 60 && s.sleepGuide!.last24Min! < 12 * 60, `slept ${s.sleepGuide!.last24Min}`)
+  assert.ok(s.next!.earlierMin! >= 5 && s.next!.earlierMin! <= 20, `earlier by ${s.next!.earlierMin}`)
+  const gappy = usual.filter((e) => Date.parse(e.ended_at!) < at(-1, '11:00') || Date.parse(e.started_at) >= at(0, '10:00'))
+  const g = sweetSpot(gappy, FIVE_MONTHS, fam, at(0, '11:45'))
+  assert.equal(g.next?.earlierMin, undefined)
+  assert.equal(g.sleepGuide?.last24Min, undefined)
 }
 
 console.log('sweetspot: all good')
